@@ -1,21 +1,27 @@
-# GTA skyline ahead
+# GTA Skyline Ahead
 
-A single-page guide to 29 upcoming skyscrapers in the Greater Toronto Area, with photos, a street map, and notes on each tower's design and neighbourhood. Information was checked on December 24, 2026.
+An independent, sourced guide to upcoming, rising and completed towers in the Greater Toronto Area: photo profiles, a street map, neighbourhood pages, construction photo histories and a 3D model of downtown Toronto.
 
-## View it
-
-It is a static site with no build step. Host the folder anywhere (GitHub Pages works), or serve it locally with any static web server. Opening `index.html` directly from disk will not load the map's streets.
+Live site: https://annish322.github.io/gta-skyline-ahead/
 
 ## Files
 
-- `index.html`: the page, its styles, script and tower data
-- `geo.json`: simplified roads and shoreline for the map
-- `img/`: photos, resized
+- `index.html`, `styles.css`: page shell and design
+- `data.js`: every tower, neighbourhood, photo credit and station
+- `app.js`: pages, filters and construction tracker
+- `map.js`: street map (Leaflet)
+- `explorer.js`: 3D downtown (three.js), loaded only when opened
+- `check.js`: data self-check, with instructions in its first line
+- `geo.json`, `city3d.json`: streets, shoreline and building shapes from OpenStreetMap
+
+There is no build step. Serve the folder with any web server; opening `index.html` directly will not work.
+
+## Rules for the data
+
+- Every tower links to the source of its figures. "Approved" also needs a source for the approval.
+- Unknown values stay blank or say so. Nothing is estimated.
+- In the 3D timeline, towers without a published date never appear as solid buildings.
 
 ## Credits
 
-- Map data © OpenStreetMap contributors, available under the Open Database License (https://www.openstreetmap.org/copyright). `geo.json` is a derived database under the same licence.
-- Photos come from Wikimedia Commons. Authors and licences (mostly CC BY-SA 4.0) are listed under "Sources and photo credits" on the page; keep those credits if you reuse the photos.
-- Map display uses Leaflet.
-
-This is an independent guide, not affiliated with any developer or city.
+Building data: UrbanToronto, Wikipedia, CTV News and the other pages linked on each tower. Map and building shapes: OpenStreetMap contributors, Open Database License. Photos: Wikimedia Commons, each credited with its licence on the About page. Developers' renderings are linked, not copied.
