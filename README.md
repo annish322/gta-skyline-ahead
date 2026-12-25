@@ -10,7 +10,7 @@ Live site: https://annish322.github.io/gta-skyline-ahead/
 | --- | --- |
 | `projects.js` | Most records. **Add new projects here**; see [ADDING-DATA.md](ADDING-DATA.md) |
 | `data.js` | The original, longer records, neighbourhoods, photo credits and stations. Merges everything into one list |
-| `districts.js` | The 26 areas of the 3D skyline |
+| `districts.js` | The 26 named areas you can jump to in the 3D skyline |
 | `config.js` | Contact email and payment links |
 | `sponsors.js` | Paid panels on profiles (empty for now) |
 | `app.js` | Home, developments, profiles, map page, neighbourhoods, timeline, about |
@@ -27,7 +27,9 @@ Live site: https://annish322.github.io/gta-skyline-ahead/
 | `core.js` | Shared formatting, scale drawings, downloads |
 | `map.js`, `explorer.js` | Street map (Leaflet) and 3D skyline (three.js), loaded only when opened |
 | `check.js` | Data self-check: `node check.js` |
-| `geo.json`, `city3d.json`, `city/` | Streets, shoreline and building shapes |
+| `geo.json` | Streets and shoreline |
+| `3d/` | The 3D city: `tall.json` (every building 16 m and up, loaded at once), one file per 4 km square for the rest, `ground.png` (how built-up the land is) |
+| `city3d.json`, `city/`, `tools/build-3d.mjs` | Detailed downtown shapes and outlines matched to tracked towers, and the script that merges them with Overture Maps buildings into `3d/`. Not loaded by the site |
 | `reports/` | PDF copies of the standing reports and sample neighbourhood reports |
 
 There is no build step. Serve the folder with any web server; opening `index.html` directly will not work.
