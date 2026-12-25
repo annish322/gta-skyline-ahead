@@ -13,10 +13,10 @@ export const status=d=>`<span class="st ${KEY[d.s]}">${stage(d)}</span>`;
 export const due=d=>!d.y?'No date published':d.s===DONE_S?'Finished '+d.y:'Expected '+d.y;
 export const place=d=>d.c===TORONTO?hood(d.hood).n:hood(d.hood).n.includes(d.c)?hood(d.hood).n:hood(d.hood).n+', '+d.c;
 export const tall=(a,b)=>(b.h||0)-(a.h||0)||b.f-a.f;
-export const LIC={'CC BY-SA 4.0':'by-sa/4.0','CC BY-SA 3.0':'by-sa/3.0','CC BY-SA 2.0':'by-sa/2.0','CC BY 4.0':'by/4.0','CC BY 2.0':'by/2.0'};
+export const LIC={'CC BY-SA 4.0':'by-sa/4.0','CC BY-SA 3.0':'by-sa/3.0','CC BY-SA 2.0':'by-sa/2.0','CC BY 4.0':'by/4.0','CC BY 3.0':'by/3.0','CC BY 2.0':'by/2.0'};
 export const licence=l=>l==='CC0'?'https://creativecommons.org/publicdomain/zero/1.0/':'https://creativecommons.org/licenses/'+LIC[l]+'/';
 export const commons=f=>'https://commons.wikimedia.org/wiki/File:'+encodeURIComponent(PHOTOS[f][3].replace(/ /g,'_'));
-export const credit=f=>`<a href="${commons(f)}">${PHOTOS[f][1]}</a>, <a href="${licence(PHOTOS[f][2])}">${PHOTOS[f][2]}</a>`;
+export const credit=f=>{const [,by,l]=PHOTOS[f];return `<a href="${commons(f)}">${by}</a>, ${l==='CC0'||LIC[l]?`<a href="${licence(l)}">${l}</a>`:l==='Attribution'?'free to reuse with attribution':l}`};
 export const when=f=>{const [y,m,d]=PHOTOS[f][0].split('-');return m?new Date(y,m-1,d||1).toLocaleDateString('en-CA',d?{year:'numeric',month:'long',day:'numeric'}:{year:'numeric',month:'long'}):y};
 export const img=(f,alt,eager)=>`<img src="img/${f}.jpg" width="${PHOTOS[f][4]}" height="${PHOTOS[f][5]}" alt="${esc(alt)}" ${eager?'':'loading="lazy" decoding="async"'}>`;
 /* Scale drawing for towers without a photo: a plain bar at the published height, never a stand-in for a rendering */

@@ -1,6 +1,6 @@
 # GTA Skyline Ahead
 
-An independent, sourced guide to high-rise development across the Greater Toronto Area: a 3D skyline of the whole region, a project map, building profiles, a 2026 to 2040 timeline, analytics, downloadable reports and open data tools.
+An independent, sourced guide to high-rise development across the Greater Toronto Area: a 3D skyline of the whole region, a project map with municipal planning files, neighbourhood change profiles, transit projects, a timeline, analytics and neighbourhood intelligence reports.
 
 Live site: https://annish322.github.io/gta-skyline-ahead/
 
@@ -15,6 +15,13 @@ Live site: https://annish322.github.io/gta-skyline-ahead/
 | `sponsors.js` | Paid panels on profiles (empty for now) |
 | `app.js` | Home, developments, profiles, map page, neighbourhoods, timeline, about |
 | `pro.js` | Analytics, data explorer, comparison, reports, industry tools, sponsor builder |
+| `places.js`, `transit.js`, `impact.js`, `compare.js`, `record.js` | Neighbourhood profiles, transit pages, community impact, before and after, municipal file pages |
+| `timeline.js`, `insights.js` | Activity list on the timeline; official charts on the analytics page |
+| `intel.js`, `readers.js` | Neighbourhood intelligence reports, written for six kinds of reader |
+| `infra.js` | Transit, hospital, park and road projects, each with its source |
+| `kit.js`, `find.js` | Data loading, evidence labels, sliders, printable maps; search box |
+| `official.json`, `density.json` | Municipal planning files, and homes on file by Toronto neighbourhood |
+| `places.json`, `parks.json`, `transit.json` | Census and services by neighbourhood; park shapes; transit lines |
 | `core.js` | Shared formatting, scale drawings, downloads |
 | `map.js`, `explorer.js` | Street map (Leaflet) and 3D skyline (three.js), loaded only when opened |
 | `check.js` | Data self-check: `node check.js` |
@@ -29,6 +36,10 @@ There is no build step. Serve the folder with any web server; opening `index.htm
 - Unknown values stay blank or say so. Nothing is estimated.
 - Towers without a published date never appear as solid buildings in the timeline or the 3D view.
 - Sponsored panels are labelled and never change a fact, a status or an order.
+
+## What the municipal files cover
+
+Loaded December 24, 2026 from Toronto, York Region (Vaughan, Markham, Richmond Hill), Brampton and Oakville open data. Home counts exist only for Toronto and Oakville, floor area only for Toronto. The JSON files are a snapshot: they do not refresh themselves.
 
 ## Charging for products
 

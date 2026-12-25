@@ -14,12 +14,22 @@ const KEY=d=>d.s===DONE_S?'F':d.s===BUILD_S?'C':d.s===OK_S?'A':'P';
 export function makeMap(el,o){let map,dead=false;const ctl={destroy(){dead=true;map?.remove()}};
  leaflet().then(L=>{if(!dead)map=build(L,el,o)}).catch(()=>{if(!dead)el.innerHTML='<p style="padding:24px">The map could not load. Check your connection and reload the page.</p>';if(o.state)o.state.textContent=''});return ctl}
 
+const DOT={A:'#2f9e84',P:'#a56fd0',F:'#5b87c7'};
 function build(L,el,o){
  const still=matchMedia('(prefers-reduced-motion:reduce)').matches,full=!!o.jump;let sel=o.sel;
  const map=L.map(el,{preferCanvas:true,minZoom:9,maxZoom:17,maxBounds:[[43.2,-80.25],[44.15,-78.7]],scrollWheelZoom:false,zoomSnap:.5,zoomAnimation:!still,fadeAnimation:!still});
  o.center?map.setView(o.center,o.zoom):map.fitBounds(o.bounds||ALL);
  map.attributionControl.addAttribution('Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>');
  map.on('focus click',()=>map.scrollWheelZoom.enable());map.on('blur',()=>map.scrollWheelZoom.disable());
+ for(const [n,z] of [['parks',250],['lines',420]]){map.createPane(n).style.zIndex=z}
+ const R={},rend=n=>R[n]??=L.canvas({pane:n,padding:.3}),extra={};let files=null;
+ // Municipal planning files: small canvas dots, coloured by stage, larger when more homes are listed
+ function dots(){files?.remove();files=null;const F=o.files?.()||[];if(!F.length)return;const z=map.getZoom();files=L.layerGroup(F.map(r=>L.circleMarker(r.at,{renderer:rend('lines'),radius:(z<12?2.2:z<14?3.6:5.5)+Math.min(z<12?3:9,Math.sqrt(r.u||0)/(z<12?14:6)),weight:1,color:'#101112',fillColor:DOT[r.s],fillOpacity:.82}).on('click',e=>{L.DomEvent.stopPropagation(e);L.popup({minWidth:260}).setLatLng(r.at).setContent(o.fileCard(r)).openOn(map)}).on('mouseover',()=>{el.style.cursor='pointer'}).on('mouseout',()=>{el.style.cursor=''}))).addTo(map)}
+ function lay(k,make){if(extra[k]==='wait')return;if(!o.show?.(k)){extra[k]?.remove?.();return}if(extra[k]){if(!map.hasLayer(extra[k])){extra[k].addTo(map);if(k==='transit')dots()}return}extra[k]='wait';make().then(g=>{extra[k]=g;if(el.isConnected&&o.show(k)){g.addTo(map);if(k==='transit')dots()}}).catch(()=>{extra[k]=null})}
+ const layers=()=>{if(!o.show)return;lay('parks',()=>import('./kit.js').then(k=>k.parks()).then(P=>L.polygon(P.map(p=>p.p),{renderer:rend('parks'),stroke:false,fillColor:'#2c4a35',fillOpacity:.95,interactive:false})));
+  lay('transit',()=>Promise.all([import('./kit.js').then(k=>k.transit()),import('./infra.js')]).then(([T,I])=>{const g=L.layerGroup();for(const [k,n,c,f] of I.LINES){const P=T.lines[k];if(!P)continue;const i=I.byLine(k),u=i?'#/transit/'+i.id:'';L.polyline(P,{renderer:rend('lines'),color:'#101112',weight:7,interactive:false}).addTo(g);L.polyline(P,{renderer:rend('lines'),color:c,weight:3.6,dashArray:f?'9 7':null}).bindPopup(`<div class="pop"><div><b>${n}</b>${i?i.s+'. '+i.open:'Open'}${u?`<a class="btn go" href="${u}">Open project page</a>`:''}</div></div>`).addTo(g)}
+   const S=(at,n,f)=>L.circleMarker(at,{renderer:rend('lines'),radius:4,color:f?'#f4f2ed':'#101112',weight:f?2:1,fillColor:f?'#101112':'#f4f2ed',fillOpacity:1}).on('click',e=>{L.DomEvent.stopPropagation(e);o.spot?.(at,n+(f?' (planned station)':' station'))}).addTo(g);o.stations?.forEach(s=>S([s[2],s[3]],s[0],0));T.st.forEach(s=>S(s.at,s.n,1));return g}));
+  lay('infra',()=>import('./infra.js').then(I=>L.layerGroup(I.INFRA.filter(i=>i.at).map(i=>L.marker(i.at,{icon:L.divIcon({iconSize:[34,34],html:`<span class="ipin ${I.IK[i.s]}" data-tip="${i.n}|${i.mode}. ${i.s}">${i.k==='health'?'H':'i'}</span>`}),alt:i.n}).on('click',()=>location.hash='#/transit/'+i.id)))))};
  const pins=L.layerGroup().addTo(map),roads={};let lines=[],popFor=null,ring;
  function style(){const z=map.getZoom();for(const k in STY){const y=roads[k];if(!y)continue;
    if(z>=(k==='r'?14:k==='t'?12.5:0)){y.setStyle({color:STY[k][0],weight:STY[k][1](z)});if(!map.hasLayer(y))y.addTo(map)}else y.remove()}
@@ -53,13 +63,13 @@ function build(L,el,o){
     if(z>=11)for(const l of [0,1]){const x=l?g.p.x-19-w:g.p.x+19,b=[x,g.p.y-10,x+w,g.p.y+10];if(!taken.some(t=>b[0]<t[2]&&b[2]>t[0]&&b[1]<t[3]&&b[3]>t[1])){taken.push(b);lab=`<span class="pl ${l?'l':''}">${d.n}</span>`;break}}
     L.marker(d.at,{icon:L.divIcon({iconSize:[44,44],html:`<span class="pin ${KEY(d)} ${on?'on':''}" data-id="${d.id}"></span>${lab}`}),alt:`${d.n}, ${d.c}, ${d.s}`,zIndexOffset:on?500:d.s===DONE_S?0:200}).on('click',()=>{sel=d.id;openPop(d);sync()}).addTo(pins)}}
   if(popFor&&!list.some(d=>d.id===popFor)){map.closePopup();popFor=null}names()}
- const api={sync,fitAll(){const L2=o.list();map.closePopup();map.fitBounds(L.latLngBounds(L2.map(d=>d.at)).pad(.15),{maxZoom:15.5})},ring(p,r,move){ring?.remove();ring=L.circle(p,{radius:r*1000,color:'#f4f2ed',weight:1.5,dashArray:'5 5',fillOpacity:.05,interactive:false}).addTo(map);if(move)map.fitBounds(L.latLng(p).toBounds(r*2100))},open(id){const d=byId.get(id);sel=id;map.setView(d.at,16,{animate:false});openPop(d)}};
+ const api={sync,dots,layers,fitAll(){const L2=o.list();map.closePopup();map.fitBounds(L.latLngBounds(L2.map(d=>d.at)).pad(.15),{maxZoom:15.5})},ring(p,r,move){ring?.remove();ring=L.circle(p,{radius:r*1000,color:'#f4f2ed',weight:1.5,dashArray:'5 5',fillOpacity:.05,interactive:false}).addTo(map);if(move)map.fitBounds(L.latLng(p).toBounds(r*2100))},unring(){ring?.remove();ring=null},open(id){const d=byId.get(id);sel=id;map.setView(d.at,16,{animate:false});openPop(d)}};
  if(full){const areas=[['Whole region',ALL],['Downtown Toronto',DOWN],...[...new Set(HOODS.map(h=>h.c))].map(c=>{const b=HOODS.filter(h=>h.c===c).map(h=>h.b);return [c,[[Math.min(...b.map(x=>x[0][0])),Math.min(...b.map(x=>x[0][1]))],[Math.max(...b.map(x=>x[1][0])),Math.max(...b.map(x=>x[1][1]))]]]})];o.jump.innerHTML=areas.map((a,i)=>`<button data-i="${i}">${a[0]}</button>`).join('');
   o.jump.addEventListener('click',e=>{const b=e.target.closest('button');if(b){map.closePopup();map.fitBounds(areas[b.dataset.i][1])}})}
  if(o.spot)map.on('click',e=>o.spot([e.latlng.lat,e.latlng.lng]));
- map.on('zoomstart',()=>cv.style.visibility='hidden');map.on('zoomend',style);map.on('moveend',sync);
+ map.on('zoomstart',()=>cv.style.visibility='hidden');map.on('zoomend',()=>{style();dots()});map.on('moveend',sync);
  const ro=new ResizeObserver(()=>{if(el.clientWidth&&el.isConnected)map.invalidateSize()});ro.observe(el);map.on('unload',()=>ro.disconnect());
- document.fonts?.ready.then(()=>{if(el.isConnected)names()});sync();o.ready?.(api);
+ document.fonts?.ready.then(()=>{if(el.isConnected)names()});sync();layers();dots();o.ready?.(api);
  geoData().then(J=>{if(!el.isConnected)return;const cls={},isles=[];let shore;
   for(const {k,n,p} of J){if(k==='w')shore=p;else if(k==='i')isles.push(p);else{(cls[k]=cls[k]||[]).push(p);lines.push({k,n:n.replace(/^Macdonald[-–]Cartier Freeway/,'Highway 401').replace(/ (Express|Collectors?)$/,''),p,bb:L.latLngBounds(p)})}}
   const rank='mpstr';lines.sort((a,b)=>rank.indexOf(a.k)-rank.indexOf(b.k));

@@ -38,6 +38,14 @@ Search for its `id` in `projects.js`, or in `data.js` for the original records, 
 
 Add it to `HOODS` in `data.js` with an id, name, municipality, text and bounds. Then add the id to an area in `districts.js`, or the 3D view cannot place it.
 
+## Add or update an infrastructure project
+
+Edit `INFRA` in `infra.js`. Every entry needs a status, an official link (`u`) and dated milestones (`ms`). Leave the opening as “No date” unless the agency publishes one.
+
+## Municipal planning files
+
+`official.json` is a snapshot from December 24, 2026. Replace it, `density.json` and the dates that mention it together, or the counts and dates will disagree.
+
 ## Add a sponsored panel
 
 The Sponsor page produces an entry. Paste it into `SPONSORS` in `sponsors.js`. It shows from its start date to its end date.

@@ -22,6 +22,12 @@ for(const h of HOODS)need((!h.p||PHOTOS[h.p])&&TOWERS.some(d=>d.hood===h.id),h.i
 for(const d of TOWERS)for(const y of [2026,2030,2035,2040])need(!(d.s===OK_S||d.s===PLAN_S)||look(d,y)!=='solid',d.id+': shown as built in '+y);
 for(const a of DISTRICTS)for(const h of a.hoods)need(HOODS.some(x=>x.id===h),a.id+': unknown neighbourhood '+h);
 for(const s of SPONSORS)need(byId.has(s.tower)&&s.sponsor&&s.headline&&s.text&&s.from<s.to&&(!s.link||/^https:/.test(s.link)),'sponsor entry for '+s.tower+' is incomplete');
-const result= bad.length?bad:'All '+TOWERS.length+' towers pass';
+let extra='';if(typeof window==='undefined'){const {existsSync,readFileSync}=await import('node:fs'),J=f=>JSON.parse(readFileSync(new URL(f,import.meta.url))),{INFRA}=await import('./infra.js'),O=J('./official.json'),P=J('./places.json');
+ for(const k of Object.keys(PHOTOS))need(existsSync(new URL('./img/'+k+'.jpg',import.meta.url)),'photo file missing: '+k);
+ for(const i of INFRA){need(/^https:/.test(i.u)&&i.n&&i.s&&i.c?.length,i.id+': infrastructure without a source or status');need(!i.ph||PHOTOS[i.ph],i.id+': photo has no credit');need(i.ms.every(m=>/^\d{4}(-\d\d){0,2}$/.test(m[0])),i.id+': bad milestone date')}
+ for(const r of O.rows)need(r[3]>43.2&&r[3]<44.3&&r[4]>-80.1&&r[4]<-78.8&&'PAF'.includes(r[7])&&r[1]&&(!r[5]||r[5]<='2026-12-24'),'planning file '+r[0]+' '+r[1]+' is malformed');
+ for(const h of HOODS)need(P.hoods[h.id],h.id+': no neighbourhood record');
+ extra=`, with ${INFRA.length} infrastructure projects and ${O.rows.length} planning files`}
+const result= bad.length?bad:'All '+TOWERS.length+' towers pass'+extra;
 export default result;
 if(typeof window==='undefined'){console.log(result);if(bad.length)process.exitCode=1}
