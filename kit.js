@@ -1,6 +1,6 @@
 // Shared parts for the newer pages: public data loaders, evidence labels, draggable comparisons and printable maps.
 import {TOWERS,HOODS,STATIONS,KIND,DONE_S,BUILD_S,OK_S,PLAN_S,PHOTOS} from './data.js';
-import {$,$$,esc,km,num,sum,KEY,upcoming,credit,when} from './core.js';
+import {$,$$,esc,km,num,sum,KEY,credit,when} from './core.js';
 import {LINES,INFRA} from './infra.js';
 import {geoData,FARSHORE} from './map.js';
 
@@ -25,7 +25,7 @@ export const official=()=>of??=json('official.json').then(J=>{const rows=J.rows.
 export const useOf=d=>({Residential:'R','Mixed-use':'M',Office:'C',Hotel:'C'})[d.group]||'X';
 
 /* ---------- How firm a statement is ---------- */
-const EV={doc:['Documented','A published record or count'],proj:['Official projection','A forecast by the agency in charge'],read:['Our reading','Our interpretation of the figures, not a finding']};
+const EV={doc:['Documented','A published record or count'],plan:['In the plan','Part of a design that can still change'],proj:['Official projection','A forecast by the agency in charge'],read:['Our reading','Our interpretation of the figures, not a finding']};
 export const ev=k=>`<span class="ev ${k}" title="${EV[k][1]}">${EV[k][0]}</span>`;
 export const evKey=()=>`<div class="evkey">${Object.keys(EV).map(k=>`<span>${ev(k)} ${EV[k][1]}</span>`).join('')}</div>`;
 export const src=(t,u,period='')=>`<p class="srcline">Source: ${u?`<a href="${u}">${t}</a>`:t}${period?`. ${period}`:''}.</p>`;
@@ -54,13 +54,22 @@ export async function svgMap(b,{w=960,h=560,future=1,towers=[],dots=[],at=null,r
  const mx=Math.max(1,...dots.map(d=>d.u||0));o+=dots.map(d=>{const [X,Y]=xy(d.at);return `<circle cx="${f(X)}" cy="${f(Y)}" r="${f(2.5+Math.sqrt((d.u||0)/mx)*11)}" fill="${DOT[d.s]}" fill-opacity=".5" stroke="${DOT[d.s]}" data-tip="${esc(d.a)}|${OS[d.s]}${d.u?', '+num(d.u)+' homes':''}"/>`}).join('');
  o+=towers.map(d=>{const [X,Y]=xy(d.at),k=KEY[d.s];return `<a href="#/tower/${d.id}" aria-label="${esc(d.n)}">${k==='F'?`<rect x="${f(X-5)}" y="${f(Y-5)}" width="10" height="10" fill="${DOT.F}" stroke="${C.halo}" stroke-width="1.5" data-id="${d.id}"/>`:`<circle cx="${f(X)}" cy="${f(Y)}" r="${k==='C'?6:5.5}" fill="${k==='C'?DOT.C:C.halo}" stroke="${k==='C'?C.halo:DOT[k]}" stroke-width="${k==='C'?1.5:k==='A'?3.5:2.5}" ${k==='P'?'stroke-dasharray="4 2.4"':''} data-id="${d.id}"/>`}</a>`}).join('');
  return {names,svg:`<svg class="smap" viewBox="0 0 ${w} ${h}" role="img" aria-label="${esc(title)}" preserveAspectRatio="xMidYMid slice">${o}</svg>`}}
-export const lineKey=names=>`<div class="legend lk">${names.map(([,n,c,f])=>`<span><i style="--c:${c}" class="${f?'f':''}"></i>${n}${f?' (planned)':''}</span>`).join('')}</div>`;
+export const lineKey=names=>`<div class="legend lk">${names.map(([,n,c,f])=>`<span><i style="--c:${c}" class="${f?'f':''}"></i>${n}${f?' (not open yet)':''}</span>`).join('')}</div>`;
 
 /* ---------- Transit access ---------- */
 export const nearestStations=(at,T,n=3)=>[...STATIONS.map(s=>({n:s[0],k:KIND[s[1]],at:[s[2],s[3]],fu:0})),...(T?T.st.map(s=>({n:s.n,k:INFRA.find(i=>i.line===s.l)?.n,at:s.at,fu:1})):[])].map(s=>({...s,km:km(at,s.at)})).sort((a,b)=>a.km-b.km).slice(0,n);
+// Distance from a place to a route, in km
+export const toLine=(at,L)=>{const kx=Math.cos(at[0]*Math.PI/180)*111.32,ky=110.95;let m=1e9;for(const P of L||[])for(let i=0;i<P.length;i++){const x=(P[i][1]-at[1])*kx,y=(P[i][0]-at[0])*ky;if(!i){m=Math.min(m,Math.hypot(x,y));continue}const a=(P[i-1][1]-at[1])*kx,b=(P[i-1][0]-at[0])*ky,dx=x-a,dy=y-b,q=dx*dx+dy*dy,t=q?Math.max(0,Math.min(1,-(a*dx+b*dy)/q)):0;m=Math.min(m,Math.hypot(a+t*dx,b+t*dy))}return m};
 // Closest point of each future line, in km
-export const nearLines=(at,T,max=1)=>LINES.filter(l=>l[3]).map(l=>({k:l[0],n:l[1],km:Math.min(...(T.lines[l[0]]||[]).flat().map(p=>km(at,p)))})).filter(x=>x.km<=max).sort((a,b)=>a.km-b.km);
+export const nearLines=(at,T,max=1)=>LINES.filter(l=>l[3]).map(l=>({k:l[0],n:l[1],km:toLine(at,T.lines[l[0]])})).filter(x=>x.km<=max).sort((a,b)=>a.km-b.km);
 export const inBox=(b,p,k=0)=>p[0]>=b[0][0]-k/111&&p[0]<=b[1][0]+k/111&&p[1]>=b[0][1]-k/80.5&&p[1]<=b[1][1]+k/80.5;
 export const pct=(a,b)=>b?Math.round(a/b*100)+'%':'–';
 export const subnav=(on,L)=>`<nav class="sub" aria-label="Section">${L.map(([u,t])=>`<a href="#/${u}" ${u===on?'aria-current="page"':''}>${t}</a>`).join('')}</nav>`;
-export const EXPLORE=[['map','Map'],['skyline','3D model'],['before-after','Before and after']],INSIGHTS=[['analytics','Analytics'],['impact','Community impact'],['data','Data explorer']];
+// Section links that follow the reader down the page
+export function wireNav(push){const B=$$('.pnav [data-to]');B.forEach(b=>b.addEventListener('click',()=>{const t=document.getElementById(b.dataset.to);t.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});t.tabIndex=-1;t.focus({preventScroll:true})}));
+ const spy=new IntersectionObserver(E=>E.forEach(e=>{if(e.isIntersecting)B.forEach(b=>{const on=b.dataset.to===e.target.id;b.toggleAttribute('aria-current',on);if(on&&b.parentElement.scrollWidth>b.parentElement.clientWidth)b.parentElement.scrollLeft=b.offsetLeft-60})}),{rootMargin:'-25% 0px -70%'});$$('.ps').forEach(s=>spy.observe(s));push({destroy:()=>spy.disconnect()})}
+// Groups of projects close together: the densest spot first, then what is left. Named after the street most of them share.
+const street=a=>(a||'').split(/ (?:at|and|&) |,/)[0].replace(/^[\d–\-+&A-Z ]*\d[A-Z]?(?: to \d+)? /,'').trim();
+export function clusters(L,r=.6,min=3){let R=L.map(d=>({d,n:L.filter(e=>km(d.at,e.at)<=r).length})),o=[];for(;;){R=R.map(x=>({...x,n:R.filter(y=>km(x.d.at,y.d.at)<=r).length})).sort((a,b)=>b.n-a.n);if(!R.length||R[0].n<min)return o;const c=R[0].d.at,G=R.filter(x=>km(c,x.d.at)<=r).map(x=>x.d),S={};for(const d of G){const s=street(d.a);if(/street|avenue|road|drive|boulevard|highway|quay|parkway/i.test(s))S[s]=(S[s]||0)+1}const top=Object.entries(S).sort((a,b)=>b[1]-a[1])[0],big=[...G].sort((a,b)=>(b.h||0)-(a.h||0)||b.f-a.f)[0];
+  o.push({at:[sum(G,d=>d.at[0])/G.length,sum(G,d=>d.at[1])/G.length],L:G,big,homes:sum(G,d=>d.homes),n:top&&top[1]>1?top[0]:'Around '+big.n});R=R.filter(x=>!G.includes(x.d))}}
+export const EXPLORE=[['map','Map'],['skyline','3D model'],['before-after','Before and after']],INSIGHTS=[['analytics','Insights'],['impact','Community impact'],['data','Data explorer']];

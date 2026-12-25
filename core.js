@@ -1,5 +1,5 @@
 // Shared helpers: formatting, cards, scale drawings, downloads and enquiries
-import {TOWERS,HOODS,PHOTOS,STATIONS,KIND,byId,DONE_S,BUILD_S,OK_S,PLAN_S,TORONTO} from './data.js';
+import {TOWERS,HOODS,HOODCAP,PHOTOS,STATIONS,KIND,byId,DONE_S,BUILD_S,OK_S,PLAN_S,TORONTO} from './data.js';
 import {CONFIG} from './config.js';
 import {SPONSORS} from './sponsors.js';
 
@@ -21,8 +21,14 @@ export const when=f=>{const [y,m,d]=PHOTOS[f][0].split('-');return m?new Date(y,
 export const img=(f,alt,eager)=>`<img src="img/${f}.jpg" width="${PHOTOS[f][4]}" height="${PHOTOS[f][5]}" alt="${esc(alt)}" ${eager?'':'loading="lazy" decoding="async"'}>`;
 /* Scale drawing for towers without a photo: a plain bar at the published height, never a stand-in for a rendering */
 export const blank=d=>{const k=KEY[d.s],top=400,y=m=>236-m/top*210,w=34;return d.h?`<svg class="scale" viewBox="0 0 200 250" role="img" aria-label="${esc(d.n)}: ${Math.round(d.h)} metres, drawn to scale">${[100,200,300].map(m=>`<path d="M0 ${y(m)}H200" class="gl"/><text x="196" y="${y(m)-4}" text-anchor="end">${m} m</text>`).join('')}<path d="M0 236H200" class="gb"/><rect class="b ${k}" x="${100-w/2-20}" y="${y(d.h)}" width="${w}" height="${236-y(d.h)}"/></svg><span class="cap">Height to scale, not a rendering</span>`:`<span class="none"><span class="num">${d.f}</span>storeys. The height in metres is not published.</span>`};
-export const shot=(d,eager)=>d.ph?`<span class="shot">${img(d.ph,d.phCap||d.n+', '+when(d.ph),eager)}${d.phCap?`<span class="cap">${d.phCap}</span>`:''}</span>`:`<span class="shot blank">${blank(d)}</span>`;
+// A project's own photo, or else a still from our 3D model. A photo of the street nearby is never passed off as the building.
+export const own=d=>!!d.ph&&!d.phCap;
+export const shot=(d,eager)=>own(d)?`<span class="shot">${img(d.ph,d.n+', '+when(d.ph),eager)}</span>`:`<span class="shot mdl"><img src="img/m/${d.id}.webp" width="800" height="600" alt="${esc(d.n)} in our 3D model of the area" ${eager?'':'loading="lazy" decoding="async"'}><span class="cap">3D model, not a rendering</span></span>`;
 export const card=d=>`<li><a class="card" href="#/tower/${d.id}">${shot(d)}<h3>${d.n}</h3><span class="place">${place(d)}</span><span class="meta">${status(d)}</span><span class="meta"><span>${size(d)}</span><span class="soft">${due(d)}</span></span></a></li>`;
+// A neighbourhood's photo, or our 3D model of it with every tracked plan added
+export const areaPic=(h,eager)=>h.p?`<span class="shot">${img(h.p,(HOODCAP[h.id]||h.n)+', '+when(h.p),eager)}</span>`:`<span class="shot mdl"><img src="img/m/a-${h.id}-plan.webp" width="1200" height="675" alt="${esc(h.n)} in our 3D model, with planned towers tinted" ${eager?'':'loading="lazy" decoding="async"'}><span class="cap">3D model with planned towers</span></span>`;
+export const hoodCard=h=>{const L=TOWERS.filter(d=>d.hood===h.id),U=L.filter(upcoming).sort((a,b)=>ORDER.indexOf(a.s)-ORDER.indexOf(b.s)||tall(a,b)),homes=sum(U,d=>d.homes),V=(U.length?U:[...L].sort(tall)).slice(0,3);return `<li class="hc"><a class="hcp" href="#/neighbourhood/${h.id}" tabindex="-1" aria-hidden="true">${areaPic(h)}</a><div class="hcb"><h3><a href="#/neighbourhood/${h.id}">${h.n}</a></h3><p class="place">${h.n.includes(h.c)?'':h.c+'. '}${U.length?plural(U.length,'project')+' on the way':'No upcoming project tracked'}${homes?', '+num(homes)+' homes':''}</p><ul>${V.map(d=>`<li><a href="#/tower/${d.id}"><i class="st ${KEY[d.s]}"></i>${d.n}</a><span>${d.f} storeys</span></li>`).join('')}</ul></div></li>`};
+export const hoodCards=ids=>`<ul class="hoods">${ids.map(hood).map(hoodCard).join('')}</ul>`;
 export const cards=(L,c='')=>`<ul class="grid ${c}">${L.map(card).join('')}</ul>`;
 export const km=(a,b)=>{const x=(a[1]-b[1])*Math.cos(a[0]*Math.PI/180)*111.32,y=(a[0]-b[0])*110.95;return Math.hypot(x,y)};
 export const far=k=>k<1?Math.max(50,Math.round(k*20)*50)+' m':k.toFixed(1).replace('.0','')+' km';
@@ -46,7 +52,9 @@ export const compares=d=>/Office|Hotel/.test(d.type||'');
 export const info=d=>{const [k,t]=yearBasis(d),row=(a,b)=>`<div><dt>${a}</dt><dd>${b||NV}</dd></div>`,up=d.s!==DONE_S;return `<dl class="info">${row('Developer',d.d&&esc(d.d))}${row('Address',d.a&&esc(d.a))}${row(up?'Planned height':'Height',metres(d))}${row('Storeys',d.f)}${compares(d)?'':row('Homes',num(d.homes))}${row(up?'Completion':'Finished',d.y&&`${d.y} <span class="yb ${k}">${t}</span>`)}</dl>`};
 export const cmpBtn=(id,c='btn sm')=>{const on=picks.get().includes(id);return `<button class="${c}" data-cmpid="${id}" aria-pressed="${on}">${on?'In comparison':'Compare'}</button>`};
 // Database card: photo or scale drawing, the key facts, how fresh the record is, and a compare button
-export const dcard=d=>{const s=source(d);return `<li class="dc"><a href="#/tower/${d.id}" class="dcp" tabindex="-1" aria-hidden="true">${shot(d)}</a><div class="dcb"><p class="dcs">${status(d)}<span>${d.type||'Type not listed'}</span></p><h3><a href="#/tower/${d.id}">${d.n}</a></h3><p class="place">${place(d)}${d.a?`, ${esc(d.a)}`:''}</p>${info(d)}<p class="dcf"><span>${s.n}${s.on?', '+s.on:''}<br>Last checked ${VERIFIED}</span>${cmpBtn(d.id)}</p></div></li>`};
+export const dcard=d=>{const off=/Office|Hotel/.test(d.type||''),sp=(v,t)=>`<div><b class="num">${v||'–'}</b><span>${t}</span></div>`;return `<li class="dc"><a href="#/tower/${d.id}" class="dcp" tabindex="-1" aria-hidden="true">${shot(d)}</a><span class="dcs">${status(d)}</span><div class="dcb"><h3><a href="#/tower/${d.id}">${d.n}</a></h3><p class="place">${place(d)}</p><div class="k4">${sp(d.f,'storeys')}${sp(d.h&&Math.round(d.h),d.h?'metres':'height not verified')}${off?sp('','offices or hotel').replace('–',''):sp(num(d.homes),d.homes?'homes':'homes not verified')}</div><p class="dcf"><span>${due(d)}</span>${cmpBtn(d.id)}</p></div></li>`};
+// Month of the latest dated report we cite for a project
+export const fresh=d=>[d.u,d.i,d.whyUrl].map(u=>(u||'').match(/\/(20\d\d)\/(\d\d)\//)).filter(Boolean).map(m=>m[1]+m[2]).sort().pop()||'';
 // Category symbols, shared by the map, its legend and its filters
 const GL={R:'M2.5 8 8 3.2 13.500 8v5.500h-11z',M:'M2.500 13.500V7H7v6.500zM7 13.500v-11h6.500v11z',C:'M2 5.500h12v8H2zM6 5.500V3h4v2.500',I:'M2 6.500 8 2.500l6 4zM4 7v5M8 7v5M12 7v5M2.500 13.500h11',T:'M4 2.500h8v8.500H4zM4 7h8M5.500 11l-1.500 3M10.500 11l1.500 3',X:'M5 8h6'};
 export const glyph=k=>`<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.700" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="${GL[k]||GL.X}"/></svg>`;
