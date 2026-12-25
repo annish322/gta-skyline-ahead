@@ -18,6 +18,8 @@ for(const d of TOWERS){const n=d.id;
  need(!d.ph||PHOTOS[d.ph],n+': photo has no credit');
  d.pics.forEach((p,i)=>{need(PHOTOS[p[0]]&&STAGES[p[1]],n+': bad progress photo '+p[0]);need(!i||PHOTOS[d.pics[i-1][0]][0]<=PHOTOS[p[0]][0],n+': progress photos out of order at '+p[0])})}
 for(const h of HOODS)need((!h.p||PHOTOS[h.p])&&TOWERS.some(d=>d.hood===h.id),h.id+': no photo or no towers');
+// A year view may hold only towers that a published date supports; undated plans are opt-in and never solid
+for(const d of TOWERS)for(const y of [2026,2030,2035,2040]){if((d.s===OK_S||d.s===PLAN_S)&&!d.y)need(!look(d,y),d.id+': undated, but shown in '+y);need(!(d.s===OK_S||d.s===PLAN_S)||look(d,y,true)!=='solid',d.id+': shown as built when plans are added')}
 // Unconfirmed towers must never look finished in the 3D timeline
 for(const d of TOWERS)for(const y of [2026,2030,2035,2040])need(!(d.s===OK_S||d.s===PLAN_S)||look(d,y)!=='solid',d.id+': shown as built in '+y);
 for(const a of DISTRICTS)for(const h of a.hoods)need(HOODS.some(x=>x.id===h),a.id+': unknown neighbourhood '+h);

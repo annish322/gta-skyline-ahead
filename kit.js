@@ -37,11 +37,11 @@ const pic=(f,alt)=>`<img src="img/${f}.jpg" alt="${esc(alt)}" loading="lazy">`;
 export const photoBA=(a,b,title,note,ratio='4/3')=>`<figure class="cmpfig"><h3>${title}</h3>${ba(pic(a,title+', '+when(a)),pic(b,title+', '+when(b)),when(a),when(b),{ratio,label:title})}<figcaption>${note} Photos: ${credit(a)}; ${credit(b)}.</figcaption></figure>`;
 
 /* ---------- Printable SVG map of any area ---------- */
-const DOT={F:'#5b87c7',C:'#d08018',A:'#2f9e84',P:'#a56fd0'};
-export async function svgMap(b,{w=960,h=560,future=1,towers=[],dots=[],light=0,at=null,rad=0,label=1,title='Map',stations=1,roads='mps',areas=null}={}){
+const DOT={F:'#2f66b3',C:'#c47a0c',A:'#1f8a70',P:'#8d4fc4'};
+export async function svgMap(b,{w=960,h=560,future=1,towers=[],dots=[],at=null,rad=0,label=1,title='Map',stations=1,roads='mps',areas=null}={}){
  const [G,P,T]=await Promise.all([geoData(),parks(),transit()]),kx=Math.cos((b[0][0]+b[1][0])/2*Math.PI/180)*111.32,ky=110.95;let W=(b[1][1]-b[0][1])*kx,H=(b[1][0]-b[0][0])*ky;const s=Math.min(w/W,h/H),cx=(b[0][1]+b[1][1])/2,cy=(b[0][0]+b[1][0])/2;
  const xy=([la,lo])=>[(w/2+(lo-cx)*kx*s),(h/2-(la-cy)*ky*s)],f=n=>n.toFixed(1),out=p=>{let a=1e9,c=-1e9,d=1e9,e=-1e9;for(const q of p){const [x,y]=xy(q);a=Math.min(a,x);c=Math.max(c,x);d=Math.min(d,y);e=Math.max(e,y)}return c<-20||a>w+20||e<-20||d>h+20},path=(p,z='')=>{let o='',px,py;for(const q of p){const [x,y]=xy(q);if(o&&Math.hypot(x-px,y-py)<.9)continue;o+=(o?'L':'M')+f(x)+' '+f(y);px=x;py=y}return o+z};
- const C=light?{land:'#f2f1ec',water:'#cfdde6',park:'#cfe0c4',r:{m:'#d8a765',p:'#bdbdb8',s:'#cfcfca',t:'#dcdcd7',r:'#e4e4df'},ink:'#17191b',halo:'#f2f1ec'}:{land:'#1b1d1f',water:'#0e171d',park:'#24382b',r:{m:'#8d6a3f',p:'#54585c',s:'#404447',t:'#34373a',r:'#2f3235'},ink:'#f4f2ed',halo:'#1b1d1f'};
+ const C={land:'#eef1f5',water:'#c9dcec',park:'#cfe3cd',r:{m:'#e6b160',p:'#b7c2cf',s:'#c9d2dc',t:'#d6dde5',r:'#dde3ea'},ink:'#1d2a3f',halo:'#fff'};
  const shore=G.find(g=>g.k==='w'),isl=G.filter(g=>g.k==='i').map(g=>g.p);let o=`<rect width="${w}" height="${h}" fill="${C.land}"/>`;
  if(areas)o+=areas.map(a=>`<path d="${path(a.p,'Z')}" fill="${a.fill}" stroke="${C.land}" stroke-width="1" ${a.tip?`data-tip="${esc(a.tip)}"`:''}/>`).join('');
  if(shore)o+=`<path fill-rule="evenodd" fill="${C.water}" d="${path([...shore.p,...FARSHORE],'Z')}${isl.map(p=>path(p,'Z')).join('')}"/>`;

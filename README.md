@@ -1,6 +1,6 @@
 # GTA Skyline Ahead
 
-An independent, sourced guide to high-rise development across the Greater Toronto Area: a 3D skyline of the whole region, a project map with municipal planning files, neighbourhood change profiles, transit projects, a timeline, analytics and neighbourhood intelligence reports.
+An independent, sourced guide to high-rise development across the Greater Toronto Area: a 3D skyline, a clustered map with municipal planning files, a developments database with a page for each project, a timeline by year, analytics, five kinds of report, and neighbourhood profiles you can compare.
 
 Live site: https://annish322.github.io/gta-skyline-ahead/
 
@@ -17,6 +17,8 @@ Live site: https://annish322.github.io/gta-skyline-ahead/
 | `pro.js` | Analytics, data explorer, comparison, reports, industry tools, sponsor builder |
 | `places.js`, `transit.js`, `impact.js`, `compare.js`, `record.js` | Neighbourhood profiles, transit pages, community impact, before and after, municipal file pages |
 | `timeline.js`, `insights.js` | Activity list on the timeline; official charts on the analytics page |
+| `areas.js` | Side-by-side comparison of districts and municipalities |
+| `studies.js` | Four standing reports: GTA overview, Toronto high-rises, transit-oriented development, municipal comparison |
 | `intel.js`, `readers.js` | Neighbourhood intelligence reports, written for six kinds of reader |
 | `infra.js` | Transit, hospital, park and road projects, each with its source |
 | `kit.js`, `find.js` | Data loading, evidence labels, sliders, printable maps; search box |
@@ -26,7 +28,7 @@ Live site: https://annish322.github.io/gta-skyline-ahead/
 | `map.js`, `explorer.js` | Street map (Leaflet) and 3D skyline (three.js), loaded only when opened |
 | `check.js` | Data self-check: `node check.js` |
 | `geo.json`, `city3d.json`, `city/` | Streets, shoreline and building shapes |
-| `reports/` | Sample reports, saved from the report builder |
+| `reports/` | PDF copies of the standing reports and sample neighbourhood reports |
 
 There is no build step. Serve the folder with any web server; opening `index.html` directly will not work.
 
@@ -34,7 +36,8 @@ There is no build step. Serve the folder with any web server; opening `index.htm
 
 - Every record links to the source of its figures. "Approved" also needs a source for the approval.
 - Unknown values stay blank or say so. Nothing is estimated.
-- Towers without a published date never appear as solid buildings in the timeline or the 3D view.
+- A future tower appears in a year view only if a published completion year supports it. Undated plans stay out until the visitor adds them, and are always see-through.
+- Every card, panel and page shows the source, the last-checked date (`VERIFIED` in `core.js`) and whether a year is confirmed, a published estimate or not verified.
 - Sponsored panels are labelled and never change a fact, a status or an order.
 
 ## What the municipal files cover

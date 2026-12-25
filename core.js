@@ -30,10 +30,27 @@ export const num=n=>n==null?'':Math.round(n).toLocaleString('en-CA');
 export const sum=(L,f)=>L.reduce((s,d)=>s+(f(d)||0),0);
 export const plural=(n,one,many=one+'s')=>num(n)+' '+(n===1?one:many);
 export const CITIES=[...new Set(TOWERS.map(d=>d.c))].sort((a,b)=>TOWERS.filter(d=>d.c===b).length-TOWERS.filter(d=>d.c===a).length);
+/* Where a record comes from, how recent that source is, and when we last checked it */
+export const VERIFIED='December 24, 2026',NV='<span class="nv">Not verified</span>';
+const PRESS={'urbantoronto.ca':'UrbanToronto','www.blogto.com':'blogTO','toronto.skyrisecities.com':'SkyriseCities','www.link2build.ca':'Link2Build'};
+export const source=d=>{const h=new URL(d.u).hostname,m=d.u.match(/\/(20\d\d)\/(\d\d)\//);return {n:PRESS[h]||(h.includes('wikipedia')?'Wikipedia':h.replace('www.','')),k:h.includes('wikipedia')?'Reference list':PRESS[h]?'News report':'Official page',on:m?new Date(m[1],m[2]-1).toLocaleDateString('en-CA',{year:'numeric',month:'long'}):'',u:d.u}};
+// What the completion year is worth: a fact, a published estimate, or nothing at all
+export const yearBasis=d=>d.s===DONE_S?['ok','Confirmed']:d.y?['est','Published estimate']:['no','Not verified'];
+export const CATS={R:'Residential',M:'Mixed-use',C:'Commercial',I:'Institutional',T:'Transit',X:'Not classified'},catOf=d=>({Residential:'R','Mixed-use':'M',Office:'C',Hotel:'C'})[d.group]||'X';
 export const CERT={built:'Finished',dated:'Rising, completion year published',rising:'Rising, no completion year published',approved:'Approved, no start date',proposal:'Proposal, not approved'};
 const FACTS=[['h','height in metres'],['homes','number of homes'],['d','developer'],['r','architect'],['y','completion year'],['start','construction start']];
 // What nobody has published (or we have not verified) for this tower
 export const missing=d=>FACTS.filter(([k])=>!d[k]&&!(k==='homes'&&/Office|Hotel/.test(d.type))&&!(k==='start'&&(d.cert==='approved'||d.cert==='proposal'||d.s===DONE_S))&&!(k==='homes'&&d.s===DONE_S)).map(f=>f[1]);
+/* One set of facts for every panel and card. A gap is always named, never filled. */
+export const compares=d=>/Office|Hotel/.test(d.type||'');
+export const info=d=>{const [k,t]=yearBasis(d),row=(a,b)=>`<div><dt>${a}</dt><dd>${b||NV}</dd></div>`,up=d.s!==DONE_S;return `<dl class="info">${row('Developer',d.d&&esc(d.d))}${row('Address',d.a&&esc(d.a))}${row(up?'Planned height':'Height',metres(d))}${row('Storeys',d.f)}${compares(d)?'':row('Homes',num(d.homes))}${row(up?'Completion':'Finished',d.y&&`${d.y} <span class="yb ${k}">${t}</span>`)}</dl>`};
+export const cmpBtn=(id,c='btn sm')=>{const on=picks.get().includes(id);return `<button class="${c}" data-cmpid="${id}" aria-pressed="${on}">${on?'In comparison':'Compare'}</button>`};
+// Database card: photo or scale drawing, the key facts, how fresh the record is, and a compare button
+export const dcard=d=>{const s=source(d);return `<li class="dc"><a href="#/tower/${d.id}" class="dcp" tabindex="-1" aria-hidden="true">${shot(d)}</a><div class="dcb"><p class="dcs">${status(d)}<span>${d.type||'Type not listed'}</span></p><h3><a href="#/tower/${d.id}">${d.n}</a></h3><p class="place">${place(d)}${d.a?`, ${esc(d.a)}`:''}</p>${info(d)}<p class="dcf"><span>${s.n}${s.on?', '+s.on:''}<br>Last checked ${VERIFIED}</span>${cmpBtn(d.id)}</p></div></li>`};
+// Category symbols, shared by the map, its legend and its filters
+const GL={R:'M2.5 8 8 3.2 13.500 8v5.500h-11z',M:'M2.500 13.500V7H7v6.500zM7 13.500v-11h6.500v11z',C:'M2 5.500h12v8H2zM6 5.500V3h4v2.500',I:'M2 6.500 8 2.500l6 4zM4 7v5M8 7v5M12 7v5M2.500 13.500h11',T:'M4 2.500h8v8.500H4zM4 7h8M5.500 11l-1.500 3M10.500 11l1.500 3',X:'M5 8h6'};
+export const glyph=k=>`<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.700" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="${GL[k]||GL.X}"/></svg>`;
+
 // Each municipality's own development file search
 export const PORTAL={Toronto:'https://www.toronto.ca/city-government/planning-development/application-information-centre/',Mississauga:'https://www.mississauga.ca/services-and-programs/building-and-renovating/development-applications/active-development-applications/',Vaughan:'https://maps.vaughan.ca',Markham:'https://www.markham.ca/economic-development-business/planning-development-services/mappit','Richmond Hill':'https://www.richmondhill.ca/en/learn-more/Planning-Development.aspx',Brampton:'https://brampton.ca/en/Business/planning-development/Pages/development-application-process.aspx',Pickering:'https://www.pickering.ca/devapp',Oakville:'https://www.oakville.ca/business-development/planning-development/active-development-applications/ward-3-development-and-site-plan-applications/',Burlington:'https://www.burlington.ca/en/planning-and-development/development-applications.aspx'};
 
@@ -65,7 +82,7 @@ const safe=u=>/^https:\/\//.test(u||'')?esc(u):'';
 export const sponsorPanel=s=>`<aside class="spon" aria-label="Sponsored content"><p class="tagline"><b>Sponsored</b> Paid for by ${esc(s.sponsor)}. Written by the sponsor, not checked by GTA Skyline Ahead.</p>${safe(s.image)?`<img src="${safe(s.image)}" alt="" loading="lazy" referrerpolicy="no-referrer">`:''}<h3>${esc(s.headline)}</h3><p>${esc(s.text)}</p>${safe(s.link)?`<a class="btn" href="${safe(s.link)}" rel="sponsored noopener" target="_blank">${esc(s.cta||'Visit the project site')}</a>`:''}</aside>`;
 
 /* Compare list: up to four towers, kept in this browser tab */
-export const picks={get:()=>{try{return JSON.parse(sessionStorage.picks||'[]').filter(i=>byId.has(i))}catch{return []}},set:L=>{sessionStorage.picks=JSON.stringify(L.slice(0,4))},toggle:id=>{const L=picks.get(),i=L.indexOf(id);if(i>=0)L.splice(i,1);else if(L.length<4)L.push(id);else return false;picks.set(L);return true}};
+export const picks={get:()=>{try{return JSON.parse(sessionStorage.picks||'[]').filter(i=>byId.has(i))}catch{return []}},set:L=>{sessionStorage.picks=JSON.stringify(L.slice(0,4));dispatchEvent(new Event('picks'))},toggle:id=>{const L=picks.get(),i=L.indexOf(id);if(i>=0)L.splice(i,1);else if(L.length<4)L.push(id);else return false;picks.set(L);return true}};
 
 /* Stations for menus: [index, label]. Stops that share a name and a place are one entry; the same name elsewhere gets its line type */
 export const STOPS=STATIONS.map((s,i)=>({s,i})).filter(({s,i})=>!STATIONS.some((t,j)=>j<i&&t[0]===s[0]&&km([t[2],t[3]],[s[2],s[3]])<.8)).map(({s,i},_,L)=>[i,L.some(x=>x.i!==i&&x.s[0]===s[0])?`${s[0]} (${KIND[s[1]]})`:s[0]]).sort((a,b)=>a[1].localeCompare(b[1]));

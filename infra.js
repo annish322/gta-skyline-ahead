@@ -58,7 +58,7 @@ export const infraById=new Map(INFRA.map(i=>[i.id,i]));
 export const IK={Open:'F','Under construction':'C',Planned:'P'};
 export const TRANSIT=INFRA.filter(i=>i.k==='transit');
 // Lines on the map: [geometry key, label, colour, future]. Colours follow the TTC for lines that are open.
-export const LINES=[['l1','Line 1','#f8c300',0],['l2','Line 2','#3fae49',0],['l4','Line 4','#b4469b',0],['l5','Line 5 Eglinton','#ff8a3d',0],['l6','Line 6 Finch West','#a3a7aa',0],['ontario','Ontario Line','#5aa9e6',1],['hazel','Hazel McCallion Line','#e58ab4',1],['sse','Scarborough Subway Extension','#3fae49',1],['ecwe','Eglinton West Extension','#ff8a3d',1],['ynse','Yonge North Extension','#f8c300',1],['wert','Waterfront East','#d9d6cf',1]];
+export const LINES=[['l1','Line 1','#f8c300',0],['l2','Line 2','#3fae49',0],['l4','Line 4','#b4469b',0],['l5','Line 5 Eglinton','#ff8a3d',0],['l6','Line 6 Finch West','#8a93a0',0],['ontario','Ontario Line','#5aa9e6',1],['hazel','Hazel McCallion Line','#e58ab4',1],['sse','Scarborough Subway Extension','#3fae49',1],['ecwe','Eglinton West Extension','#ff8a3d',1],['ynse','Yonge North Extension','#f8c300',1],['wert','Waterfront East','#64748b',1]];
 export const byLine=k=>INFRA.find(i=>i.line===k);
 // Infrastructure that matters to a place: by position where it has one, otherwise by municipality
 export const infraIn=c=>INFRA.filter(i=>i.c.includes(c));

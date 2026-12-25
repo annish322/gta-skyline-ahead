@@ -3,11 +3,11 @@
 <title>GTA Skyline Ahead</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="description" content="See how the Greater Toronto Area is changing: 3D neighbourhoods, a development map, transit projects, planning files and reports, with a source for every record.">
-<meta name="theme-color" content="#101112">
+<meta name="theme-color" content="#0b1424">
 <link rel="canonical" href="https://annish322.github.io/gta-skyline-ahead/">
 <meta property="og:type" content="website"><meta property="og:title" content="GTA Skyline Ahead"><meta property="og:description" content="3D neighbourhoods, a development map, transit projects and planning files for the Greater Toronto Area, with a source for every record.">
 <meta property="og:url" content="https://annish322.github.io/gta-skyline-ahead/"><meta property="og:image" content="https://annish322.github.io/gta-skyline-ahead/img/hero-dusk.jpg"><meta name="twitter:card" content="summary_large_image">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23101112'/%3E%3Cpath d='M5 28V17h6v11zM13 28V4h6v24zM21 28V11h6v17z' fill='%23f0a13a'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231a5fd6'/%3E%3Cpath d='M5 28V17h6v11zM13 28V4h6v24zM21 28V11h6v17z' fill='%23fff'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..700&family=Instrument+Sans:wght@400;500;600&display=swap">
 <link rel="stylesheet" href="styles.css">
@@ -16,10 +16,13 @@
 <script type="module" src="app.js"></script>
 </head><body>
 <a class="skip" href="#view" onclick="event.preventDefault();document.getElementById('view').focus()">Skip to content</a>
-<header class="top"><div class="in"><a class="brand" href="#/">GTA Skyline Ahead</a><button id="menu" aria-expanded="false" aria-controls="nav">Menu</button>
-<nav id="nav" aria-label="Main"><a href="#/map">Explore</a><a href="#/neighbourhoods">Neighbourhoods</a><a href="#/projects">Projects</a><a href="#/transit">Transit</a><a href="#/timeline">Timeline</a><a href="#/analytics">Insights</a><a href="#/reports">Reports</a><a href="#/about">About</a></nav>
-<form class="find" role="search"><input type="search" name="q" aria-label="Search projects, places and addresses" placeholder="Search"></form><a class="btn ind" href="#/industry">For industry</a></div></header>
+<header class="top"><div class="in"><a class="brand" href="#/"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#1a5fd6"/><path d="M6 26v-9h5v9zM21 26V13h5v13z" fill="#fff" opacity=".7"/><path d="M15 26 15.600 10h-1.400V7.500h1.200L16 3l.600 4.500h1.200V10h-1.400L17 26z" fill="#fff"/></svg>GTA Skyline Ahead</a>
+<nav id="nav" aria-label="Main"><a href="#/skyline">3D Skyline</a><a href="#/map">Map</a><a href="#/developments">Developments</a><a href="#/timeline">Timeline</a><a href="#/analytics">Analytics</a><a href="#/reports">Reports</a><a href="#/neighbourhoods">Neighbourhoods</a>
+<details><summary>More</summary><div><a href="#/transit">Transit and infrastructure<small>Lines, hospitals, parks and highways</small></a><a href="#/before-after">Before and after<small>Drag to compare years and photos</small></a><a href="#/impact">Community impact<small>Benefits and challenges by topic</small></a><a href="#/data">Data explorer<small>Filter and download every record</small></a><a href="#/industry">For industry<small>Views for people who build and plan</small></a><a href="#/about">About and sources<small>Method, definitions and credits</small></a></div></details></nav>
+<button class="sbtn" id="sopen" aria-label="Search the site" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.500"/><path d="m16 16 4.500 4.500"/></svg><span>Search</span><kbd>/</kbd></button><button id="menu" aria-expanded="false" aria-controls="drawer" aria-label="Menu"><i></i><i></i></button></div></header>
+<nav class="drawer" id="drawer" aria-label="Menu" hidden></nav>
+<dialog id="find" aria-label="Search the site"><form role="search"><input type="search" name="q" aria-label="Search buildings, projects, neighbourhoods and municipalities" placeholder="Building, project, neighbourhood or municipality"><button type="button" class="x" aria-label="Close search">×</button></form><div class="hint"></div></dialog>
 <main id="view" tabindex="-1" style="outline:0;min-height:70vh"><noscript><p style="padding:40px">This guide needs JavaScript to show its towers, map and 3D model.</p></noscript></main>
-<footer><div class="in"><p>An independent guide, not affiliated with any developer or city. Check with the municipality before relying on a figure.</p><p class="fl"><a href="#/impact">Community impact</a><a href="#/before-after">Before and after</a><a href="#/data">Data explorer</a><a href="#/industry">For industry</a><a href="#/sponsor">Sponsor a profile</a><a href="#/about">Sources and photo credits</a></p></div></footer>
+<footer><div class="in"><p>An independent guide, not affiliated with any developer or city. Check with the municipality before relying on a figure.</p><p class="fl"><a href="#/transit">Transit</a><a href="#/before-after">Before and after</a><a href="#/impact">Community impact</a><a href="#/data">Data explorer</a><a href="#/industry">For industry</a><a href="#/sponsor">Sponsor a profile</a><a href="#/about">Sources and photo credits</a></p></div></footer>
 <div id="tip" role="tooltip" hidden></div>
 </body></html>

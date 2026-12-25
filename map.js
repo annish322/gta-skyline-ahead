@@ -1,35 +1,39 @@
 // Street map. Roads and shoreline come from geo.json (OpenStreetMap, simplified); Leaflet loads only when a map is shown.
 import {HOODS,byId,DONE_S,BUILD_S,OK_S} from './data.js';
+import {glyph,catOf} from './core.js';
+import {INFRA,IK} from './infra.js';
 const LEAF='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min';
 let leaf;const leaflet=()=>leaf??=new Promise((ok,no)=>{document.head.append(Object.assign(document.createElement('link'),{rel:'stylesheet',href:LEAF+'.css'}),Object.assign(document.createElement('script'),{src:LEAF+'.js',onload:()=>ok(window.L),onerror:()=>{leaf=null;no(Error('Leaflet'))}}))});
 let geo;export const geoData=()=>geo??=fetch('geo.json').then(r=>{if(!r.ok)throw Error(r.status);return r.json()}).then(J=>J.map(([k,n,a])=>{const p=[];let x=0,y=0;for(let i=0;i<a.length;i+=2){x+=a[i];y+=a[i+1];p.push([43+x/1e5,y/1e5-80])}return {k,n,p}})).catch(e=>{geo=null;throw e});
 // Beyond the detailed area the shoreline continues through a few coarse points
 export const FARSHORE=[[43.85,-78.93],[43.86,-78.82],[43.88,-78.66],[43.9,-78.2],[43,-78.2],[43.26,-79.07],[43.2,-79.25],[43.2,-79.56],[43.23,-79.68],[43.29,-79.79],[43.33,-79.79]];
-const INK='#f4f2ed',SOFT='#9ba0a4',LAND='#1b1d1f',WATER='#0c1216';
+const INK='#1d2a3f',SOFT='#4f7291',LAND='#eef1f5',WATER='#c9dcec';
 const ALL=[[43.36,-79.86],[43.92,-78.98]],DOWN=[[43.638,-79.395],[43.674,-79.370]];
-const STY={m:['#8d6a3f',z=>z<11?2:z<14?3.5:6],p:['#5b5f63',z=>z<11?1.1:z<14?2.2:5],s:['#4d5154',z=>z<11?.6:z<14?1.4:4],t:['#383b3e',z=>z<15?1.6:4],r:['#34373a',z=>z<15?1:3]};
+const STY={m:['#e6b160',z=>z<11?2:z<14?3.5:6],p:['#b7c2cf',z=>z<11?1.1:z<14?2.2:5],s:['#c9d2dc',z=>z<11?.6:z<14?1.4:4],t:['#d6dde5',z=>z<15?1.6:4],r:['#dde3ea',z=>z<15?1:3]};
 const TOWNS=[['Toronto',43.715,-79.40],['Mississauga',43.605,-79.68],['Brampton',43.725,-79.76],['Vaughan',43.835,-79.55],['Markham',43.865,-79.32],['Pickering',43.86,-79.11],['Oakville',43.475,-79.72],['Burlington',43.355,-79.81],['Ajax',43.85,-79.025],['Whitby',43.89,-78.945],['Richmond Hill',43.885,-79.44],['Scarborough',43.773,-79.25],['Etobicoke',43.66,-79.55],['Lake Ontario',43.56,-79.38]];
 const KEY=d=>d.s===DONE_S?'F':d.s===BUILD_S?'C':d.s===OK_S?'A':'P';
 
 export function makeMap(el,o){let map,dead=false;const ctl={destroy(){dead=true;map?.remove()}};
  leaflet().then(L=>{if(!dead)map=build(L,el,o)}).catch(()=>{if(!dead)el.innerHTML='<p style="padding:24px">The map could not load. Check your connection and reload the page.</p>';if(o.state)o.state.textContent=''});return ctl}
 
-const DOT={A:'#2f9e84',P:'#a56fd0',F:'#5b87c7'};
+const DOT={A:'#1f8a70',P:'#8d4fc4',F:'#2f66b3',C:'#c47a0c'};
+// Below this zoom the regional map gathers everything into clusters
+const CLUST=12.5,sites=o=>INFRA.filter(i=>i.at&&(o.site?o.site(i):o.show?.('infra'))),SC=i=>i.k==='health'?'I':i.k==='transit'?'T':'M';
 function build(L,el,o){
  const still=matchMedia('(prefers-reduced-motion:reduce)').matches,full=!!o.jump;let sel=o.sel;
- const map=L.map(el,{preferCanvas:true,minZoom:9,maxZoom:17,maxBounds:[[43.2,-80.25],[44.15,-78.7]],scrollWheelZoom:false,zoomSnap:.5,zoomAnimation:!still,fadeAnimation:!still});
+ const map=L.map(el,{preferCanvas:true,minZoom:9,maxZoom:17,maxBounds:[[43.2,-80.25],[44.15,-78.7]],scrollWheelZoom:!!o.jump,zoomSnap:.5,zoomAnimation:!still,fadeAnimation:!still});
  o.center?map.setView(o.center,o.zoom):map.fitBounds(o.bounds||ALL);
  map.attributionControl.addAttribution('Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>');
- map.on('focus click',()=>map.scrollWheelZoom.enable());map.on('blur',()=>map.scrollWheelZoom.disable());
+ map.on('focus click',()=>map.scrollWheelZoom.enable());if(!full)map.on('blur',()=>map.scrollWheelZoom.disable());
  for(const [n,z] of [['parks',250],['lines',420]]){map.createPane(n).style.zIndex=z}
  const R={},rend=n=>R[n]??=L.canvas({pane:n,padding:.3}),extra={};let files=null;
  // Municipal planning files: small canvas dots, coloured by stage, larger when more homes are listed
- function dots(){files?.remove();files=null;const F=o.files?.()||[];if(!F.length)return;const z=map.getZoom();files=L.layerGroup(F.map(r=>L.circleMarker(r.at,{renderer:rend('lines'),radius:(z<12?2.2:z<14?3.6:5.5)+Math.min(z<12?3:9,Math.sqrt(r.u||0)/(z<12?14:6)),weight:1,color:'#101112',fillColor:DOT[r.s],fillOpacity:.82}).on('click',e=>{L.DomEvent.stopPropagation(e);L.popup({minWidth:260}).setLatLng(r.at).setContent(o.fileCard(r)).openOn(map)}).on('mouseover',()=>{el.style.cursor='pointer'}).on('mouseout',()=>{el.style.cursor=''}))).addTo(map)}
+ function dots(){files?.remove();files=null;const F=o.files?.()||[];if(!F.length)return;const z=map.getZoom();if(full&&z<CLUST)return;files=L.layerGroup(F.map(r=>L.circleMarker(r.at,{renderer:rend('lines'),radius:(z<12?2.2:z<14?3.6:5.5)+Math.min(z<12?3:9,Math.sqrt(r.u||0)/(z<12?14:6)),weight:1,color:'#fff',fillColor:DOT[r.s],fillOpacity:.82}).on('click',e=>{L.DomEvent.stopPropagation(e);o.detail?o.detail('file',r):L.popup({minWidth:260}).setLatLng(r.at).setContent(o.fileCard(r)).openOn(map)}).on('mouseover',()=>{el.style.cursor='pointer'}).on('mouseout',()=>{el.style.cursor=''}))).addTo(map)}
  function lay(k,make){if(extra[k]==='wait')return;if(!o.show?.(k)){extra[k]?.remove?.();return}if(extra[k]){if(!map.hasLayer(extra[k])){extra[k].addTo(map);if(k==='transit')dots()}return}extra[k]='wait';make().then(g=>{extra[k]=g;if(el.isConnected&&o.show(k)){g.addTo(map);if(k==='transit')dots()}}).catch(()=>{extra[k]=null})}
- const layers=()=>{if(!o.show)return;lay('parks',()=>import('./kit.js').then(k=>k.parks()).then(P=>L.polygon(P.map(p=>p.p),{renderer:rend('parks'),stroke:false,fillColor:'#2c4a35',fillOpacity:.95,interactive:false})));
-  lay('transit',()=>Promise.all([import('./kit.js').then(k=>k.transit()),import('./infra.js')]).then(([T,I])=>{const g=L.layerGroup();for(const [k,n,c,f] of I.LINES){const P=T.lines[k];if(!P)continue;const i=I.byLine(k),u=i?'#/transit/'+i.id:'';L.polyline(P,{renderer:rend('lines'),color:'#101112',weight:7,interactive:false}).addTo(g);L.polyline(P,{renderer:rend('lines'),color:c,weight:3.6,dashArray:f?'9 7':null}).bindPopup(`<div class="pop"><div><b>${n}</b>${i?i.s+'. '+i.open:'Open'}${u?`<a class="btn go" href="${u}">Open project page</a>`:''}</div></div>`).addTo(g)}
-   const S=(at,n,f)=>L.circleMarker(at,{renderer:rend('lines'),radius:4,color:f?'#f4f2ed':'#101112',weight:f?2:1,fillColor:f?'#101112':'#f4f2ed',fillOpacity:1}).on('click',e=>{L.DomEvent.stopPropagation(e);o.spot?.(at,n+(f?' (planned station)':' station'))}).addTo(g);o.stations?.forEach(s=>S([s[2],s[3]],s[0],0));T.st.forEach(s=>S(s.at,s.n,1));return g}));
-  lay('infra',()=>import('./infra.js').then(I=>L.layerGroup(I.INFRA.filter(i=>i.at).map(i=>L.marker(i.at,{icon:L.divIcon({iconSize:[34,34],html:`<span class="ipin ${I.IK[i.s]}" data-tip="${i.n}|${i.mode}. ${i.s}">${i.k==='health'?'H':'i'}</span>`}),alt:i.n}).on('click',()=>location.hash='#/transit/'+i.id)))))};
+ const layers=()=>{if(!o.show)return;lay('parks',()=>import('./kit.js').then(k=>k.parks()).then(P=>L.polygon(P.map(p=>p.p),{renderer:rend('parks'),stroke:false,fillColor:'#cfe3cd',fillOpacity:.95,interactive:false})));
+  lay('transit',()=>Promise.all([import('./kit.js').then(k=>k.transit()),import('./infra.js')]).then(([T,I])=>{const g=L.layerGroup();for(const [k,n,c,f] of I.LINES){const P=T.lines[k];if(!P)continue;const i=I.byLine(k),u=i?'#/transit/'+i.id:'';L.polyline(P,{renderer:rend('lines'),color:'#fff',weight:7,interactive:false}).addTo(g);L.polyline(P,{renderer:rend('lines'),color:c,weight:3.6,dashArray:f?'9 7':null}).on('click',e=>{if(o.detail&&i){L.DomEvent.stopPropagation(e);e.target.closePopup();o.detail('site',i)}}).bindPopup(`<div class="pop"><div><b>${n}</b>${i?i.s+'. '+i.open:'Open'}${u?`<a class="btn go" href="${u}">Open project page</a>`:''}</div></div>`).addTo(g)}
+   const S=(at,n,f)=>L.circleMarker(at,{renderer:rend('lines'),radius:4,color:f?'#1d2a3f':'#fff',weight:f?2:1,fillColor:f?'#fff':'#1d2a3f',fillOpacity:1}).on('click',e=>{L.DomEvent.stopPropagation(e);o.spot?.(at,n+(f?' (planned station)':' station'))}).addTo(g);o.stations?.forEach(s=>S([s[2],s[3]],s[0],0));T.st.forEach(s=>S(s.at,s.n,1));return g}));
+  sync(true)};
  const pins=L.layerGroup().addTo(map),roads={};let lines=[],popFor=null,ring;
  function style(){const z=map.getZoom();for(const k in STY){const y=roads[k];if(!y)continue;
    if(z>=(k==='r'?14:k==='t'?12.5:0)){y.setStyle({color:STY[k][0],weight:STY[k][1](z)});if(!map.hasLayer(y))y.addTo(map)}else y.remove()}
@@ -50,24 +54,32 @@ function build(L,el,o){
    if(!q||(done[n]||[]).some(e=>Math.hypot(e[0]-q[0],e[1]-q[1])<420))continue;
    let a=q[2];if(a>Math.PI/2)a-=Math.PI;if(a<=-Math.PI/2)a+=Math.PI;const c=Math.abs(Math.cos(a)),e=Math.abs(Math.sin(a));
    if(!free(q[0],q[1],w*c+16*e,w*e+16*c))continue;(done[n]=done[n]||[]).push(q);
-   g.save();g.translate(q[0],q[1]);g.rotate(a);g.strokeText(n,0,0);g.fillStyle='#c6c8c9';g.fillText(n,0,0);g.restore()}}
+   g.save();g.translate(q[0],q[1]);g.rotate(a);g.strokeText(n,0,0);g.fillStyle='#4a5a70';g.fillText(n,0,0);g.restore()}}
  const pop=d=>`<div class="pop">${d.ph?`<img src="img/${d.ph}.jpg" alt="${d.phCap||d.n}">`:''}<div>${d.phCap?`<small class="soft">${d.phCap}</small>`:''}<b>${d.n}</b>${d.h?Math.round(d.h)+' m, ':''}${d.f} storeys${d.y?', '+(d.s===DONE_S?'finished ':'expected ')+d.y:''}<br><span class="st ${KEY(d)}">${d.top?'Topped out, finishing':d.s}</span><a class="btn go" href="#/tower/${d.id}">Open full profile</a></div></div>`;
  function openPop(d){popFor=d.id;L.popup({offset:[0,-8],autoPanPadding:[20,20],minWidth:270}).setLatLng(d.at).setContent(pop(d)).openOn(map)}
- function sync(){pins.clearLayers();const z=map.getZoom(),G=[],list=o.list();
-  for(const d of list){const p=map.project(d.at,z),near=z<17&&G.find(g=>g.p.distanceTo(p)<34);near?near.d.push(d):G.push({p,d:[d]})}
-  const taken=G.map(g=>[g.p.x-14,g.p.y-12,g.p.x+14,g.p.y+12]);
-  for(const g of G){const on=g.d.some(d=>d.id===sel);
-   if(g.d.length>1){const b=L.latLngBounds(g.d.map(d=>d.at)),up=g.d.some(d=>d.s!==DONE_S);
-    L.marker(b.getCenter(),{icon:L.divIcon({iconSize:[46,46],html:`<span class="grp ${up?'':'F'}" data-g="${g.d.map(d=>d.id).join('|')}">${g.d.length}</span>`}),alt:g.d.length+' towers: '+g.d.map(d=>d.n).join(', ')}).on('click',()=>{const n=Math.max(map.getBoundsZoom(b.pad(.25)),z+1);map.setView(b.getCenter(),Math.min(n,17))}).addTo(pins)}
-   else{const d=g.d[0],w=d.n.length*8+8;let lab='';
-    if(z>=11)for(const l of [0,1]){const x=l?g.p.x-19-w:g.p.x+19,b=[x,g.p.y-10,x+w,g.p.y+10];if(!taken.some(t=>b[0]<t[2]&&b[2]>t[0]&&b[1]<t[3]&&b[3]>t[1])){taken.push(b);lab=`<span class="pl ${l?'l':''}">${d.n}</span>`;break}}
-    L.marker(d.at,{icon:L.divIcon({iconSize:[44,44],html:`<span class="pin ${KEY(d)} ${on?'on':''}" data-id="${d.id}"></span>${lab}`}),alt:`${d.n}, ${d.c}, ${d.s}`,zIndexOffset:on?500:d.s===DONE_S?0:200}).on('click',()=>{sel=d.id;openPop(d);sync()}).addTo(pins)}}
-  if(popFor&&!list.some(d=>d.id===popFor)){map.closePopup();popFor=null}names()}
- const api={sync,dots,layers,fitAll(){const L2=o.list();map.closePopup();map.fitBounds(L.latLngBounds(L2.map(d=>d.at)).pad(.15),{maxZoom:15.5})},ring(p,r,move){ring?.remove();ring=L.circle(p,{radius:r*1000,color:'#f4f2ed',weight:1.5,dashArray:'5 5',fillOpacity:.05,interactive:false}).addTo(map);if(move)map.fitBounds(L.latLng(p).toBounds(r*2100))},unring(){ring?.remove();ring=null},open(id){const d=byId.get(id);sel=id;map.setView(d.at,16,{animate:false});openPop(d)}};
+ const icon=(k,c,on,tip)=>`<span class="mk ${k} ${on?'on':''}" ${tip}>${glyph(c)}</span>`,open=d=>{sel=d.id;o.detail?o.detail('tower',d):openPop(d);sync(true)};
+ let drawn='';
+ // Redrawn only when the zoom or the filters change, so dragging the map stays smooth
+ function sync(force){const z=map.getZoom();if(force!==true&&drawn===z+sel)return names();drawn=z+sel;pins.clearLayers();const list=o.list(),I=sites(o),wide=full&&z<CLUST;
+  if(wide){const G=new Map(),R=z<11?74:62,put=(at,s,d,k)=>{const p=map.project(at,z),q=Math.floor(p.x/R)+'|'+Math.floor(p.y/R),g=G.get(q)||{n:{F:0,C:0,A:0,P:0},x:0,y:0,c:0,e:[]};g.n[s]++;g.x+=at[0];g.y+=at[1];g.c++;g.e.push([k,d,at]);G.set(q,g)};
+   for(const d of list)put(d.at,KEY(d),d,'tower');for(const r of o.files?.()||[])put(r.at,r.s,r,'file');for(const s of I)put(s.at,IK[s.s],s,'site');
+   for(const g of G.values()){if(g.c===1){const [k,d,at]=g.e[0];k==='tower'?pin(d):k==='site'?site(d):L.marker(at,{icon:L.divIcon({iconSize:[24,24],html:`<span class="mk s ${d.s}" data-tip="${d.a.replace(/"/g,'')}|Planning file">${glyph(d.k)}</span>`}),alt:'Planning file: '+d.a}).on('click',()=>o.detail('file',d)).addTo(pins);continue}
+    let a=0;const C={F:DOT.F,C:DOT.C,A:DOT.A,P:DOT.P},st=Object.entries(g.n).filter(e=>e[1]).map(([s,n])=>{const f=a;a+=n/g.c*360;return `${C[s]} ${f}deg ${a}deg`}).join(','),w=Math.round(34+Math.min(28,Math.sqrt(g.c)*1.9)),b=L.latLngBounds(g.e.map(e=>e[2]));
+    L.marker([g.x/g.c,g.y/g.c],{icon:L.divIcon({iconSize:[w,w],html:`<span class="cl" style="background:conic-gradient(${st})" data-tip="${g.c.toLocaleString('en-CA')} developments|${g.n.C} under construction, ${g.n.A} approved, ${g.n.P} proposed, ${g.n.F} completed. Select to zoom in."><b>${g.c}</b></span>`}),alt:g.c+' developments, zoom in',zIndexOffset:g.c}).on('click',()=>map.setView(b.getCenter(),Math.min(17,Math.max(z+1.5,map.getBoundsZoom(b.pad(.1)))),{animate:!still})).addTo(pins)}
+   return names()}
+  const G=[];for(const d of list){const p=map.project(d.at,z),near=z<17&&G.find(g=>g.p.distanceTo(p)<30);near?near.d.push(d):G.push({p,d:[d]})}
+  const taken=G.map(g=>[g.p.x-15,g.p.y-13,g.p.x+15,g.p.y+13]);
+  for(const g of G){if(g.d.length>1){const b=L.latLngBounds(g.d.map(d=>d.at)),up=g.d.some(d=>d.s!==DONE_S);
+    L.marker(b.getCenter(),{icon:L.divIcon({iconSize:[40,40],html:`<span class="grp ${up?'':'F'}" data-g="${g.d.map(d=>d.id).join('|')}">${g.d.length}</span>`}),alt:g.d.length+' towers: '+g.d.map(d=>d.n).join(', ')}).on('click',()=>{const n=Math.max(map.getBoundsZoom(b.pad(.25)),z+1);map.setView(b.getCenter(),Math.min(n,17))}).addTo(pins)}
+   else{const d=g.d[0],w=d.n.length*8+8;let lab='';for(const l of [0,1]){const x=l?g.p.x-19-w:g.p.x+19,b=[x,g.p.y-10,x+w,g.p.y+10];if(!taken.some(t=>b[0]<t[2]&&b[2]>t[0]&&b[1]<t[3]&&b[3]>t[1])){taken.push(b);lab=`<span class="pl ${l?'l':''}">${d.n}</span>`;break}}pin(d,lab)}}
+  I.forEach(site);if(popFor&&!list.some(d=>d.id===popFor)){map.closePopup();popFor=null}names()}
+ function pin(d,lab=''){const on=d.id===sel;L.marker(d.at,{icon:L.divIcon({iconSize:[44,44],html:icon(KEY(d),catOf(d),on,`data-id="${d.id}"`)+lab}),alt:`${d.n}, ${d.c}, ${d.s}`,zIndexOffset:on?900:d.s===DONE_S?0:200}).on('click',()=>open(d)).addTo(pins)}
+ function site(i){L.marker(i.at,{icon:L.divIcon({iconSize:[44,44],html:icon(IK[i.s]+' big',SC(i),sel===i.id,`data-tip="${i.n}|${i.mode}. ${i.s}"`)}),alt:i.n,zIndexOffset:300}).on('click',()=>{sel=i.id;o.detail?(o.detail('site',i),sync(true)):location.hash='#/transit/'+i.id}).addTo(pins)}
+ const api={sync:()=>sync(true),pick:id=>{sel=id;sync(true)},dots,layers,fitAll(){const L2=o.list();map.closePopup();map.fitBounds(L.latLngBounds(L2.map(d=>d.at)).pad(.15),{maxZoom:15.5})},ring(p,r,move){ring?.remove();ring=L.circle(p,{radius:r*1000,color:'#1a5fd6',weight:2,dashArray:'5 5',fillOpacity:.05,interactive:false}).addTo(map);if(move)map.fitBounds(L.latLng(p).toBounds(r*2100))},unring(){ring?.remove();ring=null},open(id){const d=byId.get(id);sel=id;map.setView(d.at,Math.max(map.getZoom(),15),{animate:false});open(d)}};
  if(full){const areas=[['Whole region',ALL],['Downtown Toronto',DOWN],...[...new Set(HOODS.map(h=>h.c))].map(c=>{const b=HOODS.filter(h=>h.c===c).map(h=>h.b);return [c,[[Math.min(...b.map(x=>x[0][0])),Math.min(...b.map(x=>x[0][1]))],[Math.max(...b.map(x=>x[1][0])),Math.max(...b.map(x=>x[1][1]))]]]})];o.jump.innerHTML=areas.map((a,i)=>`<button data-i="${i}">${a[0]}</button>`).join('');
   o.jump.addEventListener('click',e=>{const b=e.target.closest('button');if(b){map.closePopup();map.fitBounds(areas[b.dataset.i][1])}})}
  if(o.spot)map.on('click',e=>o.spot([e.latlng.lat,e.latlng.lng]));
- map.on('zoomstart',()=>cv.style.visibility='hidden');map.on('zoomend',()=>{style();dots()});map.on('moveend',sync);
+ map.on('zoomstart',()=>cv.style.visibility='hidden');map.on('zoomend',()=>{style();dots()});map.on('moveend',()=>sync());
  const ro=new ResizeObserver(()=>{if(el.clientWidth&&el.isConnected)map.invalidateSize()});ro.observe(el);map.on('unload',()=>ro.disconnect());
  document.fonts?.ready.then(()=>{if(el.isConnected)names()});sync();layers();dots();o.ready?.(api);
  geoData().then(J=>{if(!el.isConnected)return;const cls={},isles=[];let shore;

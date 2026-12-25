@@ -233,9 +233,11 @@ for(const d of TOWERS){
  if(['ex1','ex4'].includes(d.id))d.phCap='The Exchange District group';
  byId.set(d.id,d);
 }
-// What a tower looks like in a given year: solid, ghost (see-through) or absent. Unconfirmed towers never turn solid.
+// What a tower looks like in a given year: solid, ghost (see-through) or absent.
+// A project appears in a future year only if a source gives a completion year that supports it. Sites already under construction
+// stay visible as unfinished. Approved and proposed projects with no year appear only when the visitor asks for undated plans, and never solid.
 export const YEARS=[2026,2030,2035,2040];
-export const look=(d,y)=>d.s===F?'solid':d.s===C?(d.top||d.y<=y&&y>2026?'solid':'ghost'):y>=(d.s===A?2035:2040)?'ghost':'';
+export const look=(d,y,plans=false)=>d.s===F?'solid':d.s===C?(d.top||d.y<=y&&y>2026?'solid':'ghost'):d.y?(d.y<=y?'ghost':''):plans?'ghost':'';
 export {F as DONE_S,C as BUILD_S,A as OK_S,P as PLAN_S,TO as TORONTO};
 
 // Photos: date, author, licence, Wikimedia Commons file, width, height
