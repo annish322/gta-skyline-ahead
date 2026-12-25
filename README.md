@@ -1,6 +1,6 @@
 # GTA Skyline Ahead
 
-An independent, sourced guide to high-rise development across the Greater Toronto Area: a 3D skyline, a clustered map with municipal planning files, a developments database with a page for each project, a timeline by year, analytics, five kinds of report, and neighbourhood profiles you can compare.
+An independent, sourced guide to high-rise development across the Greater Toronto Area: a 3D skyline that moves like an online 3D map and can be walked at street level, a clustered map with municipal planning files, a developments database with a page for each project, a timeline by year, analytics, five kinds of report, and neighbourhood profiles you can compare.
 
 Live site: https://annish322.github.io/gta-skyline-ahead/
 
