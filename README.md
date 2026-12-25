@@ -1,27 +1,44 @@
 # GTA Skyline Ahead
 
-An independent, sourced guide to upcoming, rising and completed towers in the Greater Toronto Area: photo profiles, a street map, neighbourhood pages, construction photo histories and a 3D model of downtown Toronto.
+An independent, sourced guide to high-rise development across the Greater Toronto Area: a 3D skyline of the whole region, a project map, building profiles, a 2026 to 2040 timeline, analytics, downloadable reports and open data tools.
 
 Live site: https://annish322.github.io/gta-skyline-ahead/
 
 ## Files
 
-- `index.html`, `styles.css`: page shell and design
-- `data.js`: every tower, neighbourhood, photo credit and station
-- `app.js`: pages, filters and construction tracker
-- `map.js`: street map (Leaflet)
-- `explorer.js`: 3D downtown (three.js), loaded only when opened
-- `check.js`: data self-check, with instructions in its first line
-- `geo.json`, `city3d.json`: streets, shoreline and building shapes from OpenStreetMap
+| File | What it holds |
+| --- | --- |
+| `projects.js` | Most records. **Add new projects here**; see [ADDING-DATA.md](ADDING-DATA.md) |
+| `data.js` | The original, longer records, neighbourhoods, photo credits and stations. Merges everything into one list |
+| `districts.js` | The 26 areas of the 3D skyline |
+| `config.js` | Contact email and payment links |
+| `sponsors.js` | Paid panels on profiles (empty for now) |
+| `app.js` | Home, developments, profiles, map page, neighbourhoods, timeline, about |
+| `pro.js` | Analytics, data explorer, comparison, reports, industry tools, sponsor builder |
+| `core.js` | Shared formatting, scale drawings, downloads |
+| `map.js`, `explorer.js` | Street map (Leaflet) and 3D skyline (three.js), loaded only when opened |
+| `check.js` | Data self-check: `node check.js` |
+| `geo.json`, `city3d.json`, `city/` | Streets, shoreline and building shapes |
+| `reports/` | Sample reports, saved from the report builder |
 
 There is no build step. Serve the folder with any web server; opening `index.html` directly will not work.
 
 ## Rules for the data
 
-- Every tower links to the source of its figures. "Approved" also needs a source for the approval.
+- Every record links to the source of its figures. "Approved" also needs a source for the approval.
 - Unknown values stay blank or say so. Nothing is estimated.
-- In the 3D timeline, towers without a published date never appear as solid buildings.
+- Towers without a published date never appear as solid buildings in the timeline or the 3D view.
+- Sponsored panels are labelled and never change a fact, a status or an order.
+
+## Charging for products
+
+The reports, data downloads and industry views all work and are free. Two things are needed before you can charge:
+
+1. **A way to take payment**, such as a Stripe Payment Link. Paste it in `config.js` and a "Buy" button appears beside the product.
+2. **Somewhere private to keep paid content.** This site and its repository are public, so anything in them can be copied, whatever the page says. Sell what is *not* here: custom reports, scheduled updates and wider datasets, delivered by email. A login needs a separate service.
+
+Until `email` is set in `config.js`, enquiries open as public GitHub issues.
 
 ## Credits
 
-Building data: UrbanToronto, Wikipedia, CTV News and the other pages linked on each tower. Map and building shapes: OpenStreetMap contributors, Open Database License. Photos: Wikimedia Commons, each credited with its licence on the About page. Developers' renderings are linked, not copied.
+Building data: UrbanToronto, Wikipedia, CTV News, municipal documents and the other pages linked on each record. Map, streets and building shapes: OpenStreetMap contributors (Open Database License) and Overture Maps Foundation, including Microsoft building footprints. Photos: Wikimedia Commons, each credited with its licence on the About page. Developers' renderings are linked, not copied.

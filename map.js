@@ -6,9 +6,9 @@ let geo;export const geoData=()=>geo??=fetch('geo.json').then(r=>{if(!r.ok)throw
 // Beyond the detailed area the shoreline continues through a few coarse points
 export const FARSHORE=[[43.85,-78.93],[43.86,-78.82],[43.88,-78.66],[43.9,-78.2],[43,-78.2],[43.26,-79.07],[43.2,-79.25],[43.2,-79.56],[43.23,-79.68],[43.29,-79.79],[43.33,-79.79]];
 const INK='#f4f2ed',SOFT='#9ba0a4',LAND='#1b1d1f',WATER='#0c1216';
-const ALL=[[43.57,-79.86],[43.91,-79.06]],DOWN=[[43.638,-79.395],[43.674,-79.370]];
+const ALL=[[43.36,-79.86],[43.92,-78.98]],DOWN=[[43.638,-79.395],[43.674,-79.370]];
 const STY={m:['#8d6a3f',z=>z<11?2:z<14?3.5:6],p:['#5b5f63',z=>z<11?1.1:z<14?2.2:5],s:['#4d5154',z=>z<11?.6:z<14?1.4:4],t:['#383b3e',z=>z<15?1.6:4],r:['#34373a',z=>z<15?1:3]};
-const TOWNS=[['Toronto',43.715,-79.40],['Mississauga',43.605,-79.68],['Brampton',43.725,-79.76],['Vaughan',43.835,-79.55],['Markham',43.865,-79.32],['Pickering',43.86,-79.11],['Oakville',43.475,-79.72],['Richmond Hill',43.885,-79.44],['Scarborough',43.773,-79.25],['Etobicoke',43.66,-79.55],['Lake Ontario',43.56,-79.38]];
+const TOWNS=[['Toronto',43.715,-79.40],['Mississauga',43.605,-79.68],['Brampton',43.725,-79.76],['Vaughan',43.835,-79.55],['Markham',43.865,-79.32],['Pickering',43.86,-79.11],['Oakville',43.475,-79.72],['Burlington',43.355,-79.81],['Ajax',43.85,-79.025],['Whitby',43.89,-78.945],['Richmond Hill',43.885,-79.44],['Scarborough',43.773,-79.25],['Etobicoke',43.66,-79.55],['Lake Ontario',43.56,-79.38]];
 const KEY=d=>d.s===DONE_S?'F':d.s===BUILD_S?'C':d.s===OK_S?'A':'P';
 
 export function makeMap(el,o){let map,dead=false;const ctl={destroy(){dead=true;map?.remove()}};
@@ -16,11 +16,11 @@ export function makeMap(el,o){let map,dead=false;const ctl={destroy(){dead=true;
 
 function build(L,el,o){
  const still=matchMedia('(prefers-reduced-motion:reduce)').matches,full=!!o.jump;let sel=o.sel;
- const map=L.map(el,{preferCanvas:true,minZoom:9,maxZoom:17,maxBounds:[[43.3,-80.15],[44.1,-78.85]],scrollWheelZoom:false,zoomSnap:.5,zoomAnimation:!still,fadeAnimation:!still});
+ const map=L.map(el,{preferCanvas:true,minZoom:9,maxZoom:17,maxBounds:[[43.2,-80.25],[44.15,-78.7]],scrollWheelZoom:false,zoomSnap:.5,zoomAnimation:!still,fadeAnimation:!still});
  o.center?map.setView(o.center,o.zoom):map.fitBounds(o.bounds||ALL);
  map.attributionControl.addAttribution('Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>');
  map.on('focus click',()=>map.scrollWheelZoom.enable());map.on('blur',()=>map.scrollWheelZoom.disable());
- const pins=L.layerGroup().addTo(map),roads={};let lines=[],popFor=null;
+ const pins=L.layerGroup().addTo(map),roads={};let lines=[],popFor=null,ring;
  function style(){const z=map.getZoom();for(const k in STY){const y=roads[k];if(!y)continue;
    if(z>=(k==='r'?14:k==='t'?12.5:0)){y.setStyle({color:STY[k][0],weight:STY[k][1](z)});if(!map.hasLayer(y))y.addTo(map)}else y.remove()}
   for(const k of ['r','t','s','p','m'])if(roads[k]&&map.hasLayer(roads[k]))roads[k].bringToFront()}
@@ -53,9 +53,10 @@ function build(L,el,o){
     if(z>=11)for(const l of [0,1]){const x=l?g.p.x-19-w:g.p.x+19,b=[x,g.p.y-10,x+w,g.p.y+10];if(!taken.some(t=>b[0]<t[2]&&b[2]>t[0]&&b[1]<t[3]&&b[3]>t[1])){taken.push(b);lab=`<span class="pl ${l?'l':''}">${d.n}</span>`;break}}
     L.marker(d.at,{icon:L.divIcon({iconSize:[44,44],html:`<span class="pin ${KEY(d)} ${on?'on':''}" data-id="${d.id}"></span>${lab}`}),alt:`${d.n}, ${d.c}, ${d.s}`,zIndexOffset:on?500:d.s===DONE_S?0:200}).on('click',()=>{sel=d.id;openPop(d);sync()}).addTo(pins)}}
   if(popFor&&!list.some(d=>d.id===popFor)){map.closePopup();popFor=null}names()}
- const api={sync,fitAll(){const L2=o.list();map.closePopup();map.fitBounds(L.latLngBounds(L2.map(d=>d.at)).pad(.15),{maxZoom:15.5})},open(id){const d=byId.get(id);sel=id;map.setView(d.at,16,{animate:false});openPop(d)}};
- if(full){const areas=[['Whole region',ALL],['Downtown Toronto',DOWN],...HOODS.map(h=>[h.n,h.b])];o.jump.innerHTML=areas.map((a,i)=>`<button data-i="${i}">${a[0]}</button>`).join('');
+ const api={sync,fitAll(){const L2=o.list();map.closePopup();map.fitBounds(L.latLngBounds(L2.map(d=>d.at)).pad(.15),{maxZoom:15.5})},ring(p,r,move){ring?.remove();ring=L.circle(p,{radius:r*1000,color:'#f4f2ed',weight:1.5,dashArray:'5 5',fillOpacity:.05,interactive:false}).addTo(map);if(move)map.fitBounds(L.latLng(p).toBounds(r*2100))},open(id){const d=byId.get(id);sel=id;map.setView(d.at,16,{animate:false});openPop(d)}};
+ if(full){const areas=[['Whole region',ALL],['Downtown Toronto',DOWN],...[...new Set(HOODS.map(h=>h.c))].map(c=>{const b=HOODS.filter(h=>h.c===c).map(h=>h.b);return [c,[[Math.min(...b.map(x=>x[0][0])),Math.min(...b.map(x=>x[0][1]))],[Math.max(...b.map(x=>x[1][0])),Math.max(...b.map(x=>x[1][1]))]]]})];o.jump.innerHTML=areas.map((a,i)=>`<button data-i="${i}">${a[0]}</button>`).join('');
   o.jump.addEventListener('click',e=>{const b=e.target.closest('button');if(b){map.closePopup();map.fitBounds(areas[b.dataset.i][1])}})}
+ if(o.spot)map.on('click',e=>o.spot([e.latlng.lat,e.latlng.lng]));
  map.on('zoomstart',()=>cv.style.visibility='hidden');map.on('zoomend',style);map.on('moveend',sync);
  const ro=new ResizeObserver(()=>{if(el.clientWidth&&el.isConnected)map.invalidateSize()});ro.observe(el);map.on('unload',()=>ro.disconnect());
  document.fonts?.ready.then(()=>{if(el.isConnected)names()});sync();o.ready?.(api);
