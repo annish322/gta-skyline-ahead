@@ -396,3 +396,26 @@ body .tl small .yb{margin-left:0;margin-right:6px}.yp .yh h2{font-size:clamp(60p
 .lk i.f{background:linear-gradient(90deg,var(--c) 58%,transparent 0) 0/10px 100%!important}@media print{.lk i.f{background:none!important;border-top:3px dashed var(--c);height:0!important}}
 
 @media(max-width:700px){.two-c,.lst.two-c{columns:1}}
+
+/* ---------- Motion ----------
+   Hover, press and open states. Entrances live in motion.js. Mostly transform and opacity, so scrolling stays smooth. */
+.seg button{position:relative;isolation:isolate;transition:color .2s}.seg button[aria-pressed=true]{background:none;color:var(--bg)}
+.seg button[aria-pressed=true]::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;background:var(--ink);transform-origin:0 50%}
+@media(prefers-reduced-motion:no-preference){
+.dc,.lead,.rk a{transition:box-shadow .35s var(--ease),transform .35s var(--ease)}
+.dc h3,.hc h3,.doors h3,.upd b{transition:color .2s}.doors a{transition:border-color .25s}
+.sub a,.pnav button{transition:color .2s,border-color .25s}
+.upd li a{transition:transform .3s var(--ease)}
+.tg button,.chips button,.jl button,.chipl a,.sbtn,#menu,.xv>*{transition:background .2s,color .2s,border-color .2s,transform .2s var(--ease)}
+.brand svg{transition:transform .4s var(--ease)}
+@media(hover:hover){.dc:hover,.lead:hover{transform:translateY(-3px)}.lead:hover{box-shadow:var(--lift)}.btn.go:hover{transform:translateY(-1px)}.upd li a:hover{transform:translateX(4px)}.brand:hover svg{transform:translateY(-2px)}}
+.btn:active,.btn.go:active{transform:scale(.97)}:is(.tg,.chips,.jl) button:active,.chipl a:active,.sbtn:active,#menu:active,.xv>*:active{transform:scale(.96)}
+/* Menus, search and details */
+.drawer>a,.drawer .sm{animation:drop .4s var(--ease) both}.drawer>a:nth-child(2){animation-delay:.03s}.drawer>a:nth-child(3){animation-delay:.06s}.drawer>a:nth-child(4){animation-delay:.09s}.drawer>a:nth-child(5){animation-delay:.12s}.drawer>a:nth-child(6){animation-delay:.15s}.drawer>a:nth-child(7){animation-delay:.18s}.drawer>a:nth-child(8){animation-delay:.21s}.drawer .sm{animation-delay:.24s}
+#nav summary::after{transition:transform .25s var(--ease)}#nav details[open] summary::after{transform:translateY(3px) rotate(225deg)}
+#find,#find::backdrop{opacity:0;transition:opacity .18s,overlay .18s allow-discrete,display .18s allow-discrete}#find[open],#find[open]::backdrop{opacity:1}#find[open]::backdrop{animation:fade .25s}#find:not([open]){pointer-events:none}
+.sug:not([hidden]){animation:fade .16s}#tip:not([hidden]){animation:fade .14s}
+main details[open]>:not(summary){animation:fade .3s}
+/* The header gains a shadow once the page scrolls under it */
+@supports(animation-timeline:scroll()){.top{animation:lifted linear both;animation-timeline:scroll();animation-range:0 120px}@keyframes lifted{to{box-shadow:0 10px 30px -14px #0b1424b3}}}
+}

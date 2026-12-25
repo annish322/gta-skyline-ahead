@@ -4,6 +4,7 @@ import {$,$$,main,esc,KEY,ORDER,hood,upcoming,metres,size,stage,status,due,place
 import {INFRA,LINES,IK} from './infra.js';
 import {official,places,svgMap,lineKey,photoBA,wireBA,subnav,wireNav,EXPLORE,INSIGHTS,OS,USE,SRC,inBox} from './kit.js';
 import {finder} from './find.js';
+import {enter} from './motion.js';
 import * as X from './filters.js';
 const {F}=X;
 
@@ -158,20 +159,20 @@ main.addEventListener('click',e=>{const s=e.target.closest('.hs');if(!s)return;i
 addEventListener('error',e=>{if(e.target.tagName==='IMG'&&e.target.closest('.shot'))e.target.replaceWith(Object.assign(document.createElement('span'),{className:'none',textContent:'This photo did not load.'}))},true);
 
 /* ---------- Pages ---------- */
-const LAZY=(file,k,after)=>(id,qs)=>{main.innerHTML='<div class="in pagehead" role="status"><p class="soft">Loading…</p></div>';const me=gone;import(file).then(m=>gone===me&&m[k](id,qs,{signal:gone.signal,lazyMap,status,push:c=>cleanup.push(c),missing,go:u=>{linked=true;location.hash=u},sync:h=>{history.replaceState(null,'',h);here=location.hash}})).then(r=>{if(gone!==me)return;r=r||{};if(after)$('.in',main)?.insertAdjacentHTML('afterbegin',after);document.title=(r.t?r.t+' | ':'')+'GTA Skyline Ahead';if(r.d)$('meta[name=description]').content=r.d}).catch(e=>{console.error(e);if(gone===me)main.innerHTML='<div class="in pagehead"><h1>This page did not load</h1><p class="lede">Check your connection and reload.</p></div>'});return null},PRO=(k,a)=>LAZY('./pro.js',k,a);
+const LAZY=(file,k,after)=>(id,qs)=>{main.innerHTML='<div class="in pagehead" role="status"><p class="soft">Loading…</p></div>';const me=gone;import(file).then(m=>gone===me&&m[k](id,qs,{signal:gone.signal,lazyMap,status,push:c=>cleanup.push(c),missing,go:u=>{linked=true;location.hash=u},sync:h=>{history.replaceState(null,'',h);here=location.hash}})).then(r=>{if(gone!==me)return;r=r||{};if(after)$('.in',main)?.insertAdjacentHTML('afterbegin',after);document.title=(r.t?r.t+' | ':'')+'GTA Skyline Ahead';if(r.d)$('meta[name=description]').content=r.d;enter(returned)}).catch(e=>{console.error(e);if(gone===me)main.innerHTML='<div class="in pagehead"><h1>This page did not load</h1><p class="lede">Check your connection and reload.</p></div>'});return null},PRO=(k,a)=>LAZY('./pro.js',k,a);
 const PAGES={analytics:PRO('analytics',subnav('analytics',INSIGHTS)),data:PRO('data',subnav('data',INSIGHTS)),transit:LAZY('./transit.js','transit'),impact:LAZY('./impact.js','impact',subnav('impact',INSIGHTS)),'before-after':LAZY('./compare.js','beforeAfter',subnav('before-after',EXPLORE)),record:LAZY('./record.js','record'),'compare-areas':LAZY('./areas.js','areas'),explore:LAZY('./explore.js','explore'),compare:PRO('compare'),reports:PRO('reports'),industry:PRO('industry'),sponsor:PRO('sponsor'),'':home,skyline,projects:developments,developments,tower,map:LAZY('./explore.js','explore'),neighbourhoods:LAZY('./hoods.js','neighbourhoods'),neighbourhood:LAZY('./places.js','neighbourhood'),timeline:LAZY('./timeline.js','timeline'),about};
 const OLD={insights:'analytics',infrastructure:'transit',photos:'timeline',where:'map',directory:'developments',dates:'timeline',cities:'neighbourhoods',sources:'about'};
-let cleanup=[],gone=new AbortController(),here=null,linked=false;const seen={};
+let cleanup=[],gone=new AbortController(),here=null,linked=false,returned=false;const seen={};
 history.scrollRestoration='manual';
 addEventListener('scroll',()=>{if(here!==null&&here===location.hash)seen[here]=scrollY},{passive:true});
 document.addEventListener('click',e=>{if(e.target.closest('a[href^="#/"]')){linked=true;menu(false)}const m=$('#nav details');if(m.open&&!e.target.closest('#nav summary'))m.open=false});
 function render(){const raw=location.hash.replace(/^#\/?/,''),old=OLD[raw];if(old){location.replace('#/'+old);return}
- const back=here!==null&&!linked,first=here===null;linked=false;cleanup.forEach(c=>c?.destroy?.());cleanup=[];gone.abort();gone=new AbortController();hide();here=location.hash;
+ const back=here!==null&&!linked,first=here===null;linked=false;returned=back;cleanup.forEach(c=>c?.destroy?.());cleanup=[];gone.abort();gone=new AbortController();hide();here=location.hash;
  const [path,qs='']=raw.split('?'),[page,id]=path.split('/'),fn=Object.hasOwn(PAGES,page)?PAGES[page]:()=>missing('That address does not lead anywhere.');
- const m=fn(decodeURIComponent(id||''),qs)||{};document.title=(m.t?m.t+' | ':'')+'GTA Skyline Ahead';if(m.d)$('meta[name=description]').content=m.d;
+ const shown=fn(decodeURIComponent(id||''),qs),m=shown||{};document.title=(m.t?m.t+' | ':'')+'GTA Skyline Ahead';if(m.d)$('meta[name=description]').content=m.d;
  const cur={tower:'developments',projects:'developments',neighbourhood:'neighbourhoods',compare:'developments',record:'map',explore:'map',insights:'analytics',sponsor:'industry'}[page]||page;$$('#nav a,#drawer a').forEach(a=>{const on=a.getAttribute('href')==='#/'+cur;on?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current')});
  tray();document.body.classList.toggle('full',page==='skyline');document.body.classList.toggle('mapfull',page==='map'||page==='explore');document.body.classList.toggle('mapped',page==='transit'&&!id);
- scrollTo({top:back?seen[here]||0:0,behavior:'instant'});if(!first&&!back)main.focus({preventScroll:true})}
+ scrollTo({top:back?seen[here]||0:0,behavior:'instant'});if(!first&&!back)main.focus({preventScroll:true});if(shown)enter(back)}
 addEventListener('hashchange',render);
 /* Comparison: any card, panel or page can add a project. The bar follows along on browsing pages. */
 const cb=document.createElement('div');cb.id='cmpbar';cb.className='dark';cb.setAttribute('role','region');cb.setAttribute('aria-label','Comparison');cb.hidden=true;document.body.append(cb);

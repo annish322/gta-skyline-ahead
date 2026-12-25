@@ -25,6 +25,7 @@ Live site: https://annish322.github.io/gta-skyline-ahead/
 | `official.json`, `density.json` | Municipal planning files, and homes on file by Toronto neighbourhood |
 | `places.json`, `parks.json`, `transit.json` | Census and services by neighbourhood; park shapes; transit lines |
 | `core.js` | Shared formatting, scale drawings, downloads |
+| `motion.js` | Page entrances, scroll reveals and sliding controls. Does nothing when the visitor asks for reduced motion |
 | `map.js`, `explorer.js` | Street map (Leaflet) and 3D skyline (three.js), loaded only when opened |
 | `check.js` | Data self-check: `node check.js` |
 | `geo.json` | Streets and shoreline |
