@@ -29,7 +29,7 @@ Live site: https://annish322.github.io/gta-skyline-ahead/
 | `check.js` | Data self-check: `node check.js` |
 | `geo.json` | Streets and shoreline |
 | `3d/` | The 3D city: `tall.json` (every building 16 m and up, loaded at once), one file per 4 km square for the rest, `ground.png` (how built-up the land is) |
-| `city3d.json`, `city/`, `tools/build-3d.mjs` | Detailed downtown shapes and outlines matched to tracked towers, and the script that merges them with Overture Maps buildings into `3d/`. Not loaded by the site |
+| `city3d.json`, `city/`, `tools/` | Detailed downtown shapes and outlines matched to tracked towers, and the scripts that merge them with Overture Maps buildings and the City of Toronto's 3D Massing heights into `3d/`. `tools/cityheights.mjs` holds the rules for when a City height is used. Not loaded by the site |
 | `reports/` | PDF copies of the standing reports and sample neighbourhood reports |
 
 There is no build step. Serve the folder with any web server; opening `index.html` directly will not work.
@@ -57,4 +57,4 @@ Until `email` is set in `config.js`, enquiries open as public GitHub issues.
 
 ## Credits
 
-Building data: UrbanToronto, Wikipedia, CTV News, municipal documents and the other pages linked on each record. Map, streets and building shapes: OpenStreetMap contributors (Open Database License) and Overture Maps Foundation, including Microsoft building footprints. Photos: Wikimedia Commons, each credited with its licence on the About page. Developers' renderings are linked, not copied.
+Building data: UrbanToronto, Wikipedia, CTV News, municipal documents and the other pages linked on each record. Map, streets and building shapes: OpenStreetMap contributors (Open Database License) and Overture Maps Foundation, including Microsoft building footprints. Toronto building heights: City of Toronto 3D Massing 2026. Contains information licensed under the Open Government Licence – Toronto. Photos: Wikimedia Commons, each credited with its licence on the About page. Developers' renderings are linked, not copied.
