@@ -26,7 +26,9 @@ Live site: https://annish322.github.io/gta-skyline-ahead/
 | `places.json`, `parks.json`, `transit.json` | Census and services by neighbourhood; park shapes; transit lines |
 | `core.js` | Shared formatting, scale drawings, downloads |
 | `motion.js` | Page entrances, scroll reveals and sliding controls. Does nothing when the visitor asks for reduced motion |
-| `map.js`, `explorer.js` | Street map (Leaflet) and 3D skyline (three.js), loaded only when opened |
+| `map.js` | Street map (Leaflet), loaded only when opened |
+| `explorer.js` | 3D skyline (three.js), loaded only when opened: camera, controls and what is switched on |
+| `skyline/` | The rest of the 3D skyline. `world.js` builds the model, `look.js` its materials and light, `shape.js` and `landmarks.js` the buildings, `years.js` the year and filter rules, `ui.js` and `panel.js` the controls and project panel, `context.js` neighbourhoods and parks. `node skyline/test.mjs` checks the year rules |
 | `check.js` | Data self-check: `node check.js` |
 | `geo.json` | Streets and shoreline |
 | `3d/` | The 3D city: `tall.json` (every building 16 m and up, loaded at once), one file per 4 km square for the rest, `ground.png` (how built-up the land is) |

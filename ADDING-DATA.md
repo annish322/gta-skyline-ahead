@@ -38,6 +38,10 @@ Search for its `id` in `projects.js`, or in `data.js` for the original records, 
 
 Add it to `HOODS` in `data.js` with an id, name, municipality, text and bounds. Then add the id to an area in `districts.js`, or the 3D view cannot place it.
 
+## Give a tower its own look in 3D
+
+Heights and outlines come from the record and the map data. To change the cladding or shape of a well-known building, add its id to `skyline/landmarks.js`. Describe only what a source or a photo shows; every other tower keeps an illustrative facade.
+
 ## Add or update an infrastructure project
 
 Edit `INFRA` in `infra.js`. Every entry needs a status, an official link (`u`) and dated milestones (`ms`). Leave the opening as “No date” unless the agency publishes one.
@@ -52,6 +56,6 @@ The Sponsor page produces an entry. Paste it into `SPONSORS` in `sponsors.js`. I
 
 ## Before publishing
 
-1. Run `node check.js`. It lists any missing source, unknown neighbourhood or odd figure.
+1. Run `node check.js`. It lists any missing source, unknown neighbourhood or odd figure. Then run `node skyline/test.mjs`, which checks the year and filter rules in the 3D view.
 2. Update the "checked" date: `VERIFIED` in `core.js`, `TODAY` in `pro.js`, and the dates in `app.js`.
 3. If the figures changed a lot, open Reports, save each kind and the samples as PDF again and replace the files in `reports/`.

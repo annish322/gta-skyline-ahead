@@ -1,0 +1,20 @@
+// Checks the skyline's year, filter and list logic. Run `node skyline/test.mjs`.
+import assert from 'node:assert/strict';
+import {TOWERS,DONE_S,BUILD_S,OK_S,PLAN_S,YEARS,look} from '../data.js';
+import {SNAPS,TODAY,LAST,lookAt,changes,passes,BLANK,BARS,SPOTS,gaps,headline,sentence} from './years.js';
+let n=0;const test=(t,f)=>{f();n++;console.log('ok  '+t)};
+test('every year older links use is still offered',()=>YEARS.forEach(y=>assert(SNAPS.includes(y))));
+test('from today on, a year shows exactly what it did before',()=>{for(const d of TOWERS)for(const y of YEARS)for(const p of [false,true])assert.equal(lookAt(d,y,p),look(d,y,p))});
+test('past years hold only finished towers, by their finish year',()=>{for(const d of TOWERS)for(const y of SNAPS.filter(y=>y<TODAY))assert.equal(!!lookAt(d,y,true),d.s===DONE_S&&d.y<=y)});
+test('an approved or proposed tower is never drawn as standing',()=>{for(const d of TOWERS)if([OK_S,PLAN_S].includes(d.s))for(const y of SNAPS)for(const p of [false,true])assert.notEqual(lookAt(d,y,p),'solid')});
+test('changes are the same set in both directions',()=>{for(const a of SNAPS)for(const b of SNAPS)assert.deepEqual(changes(a,b).all.map(d=>d.id).sort(),changes(b,a).all.map(d=>d.id).sort())});
+test('changes match what appears on screen',()=>{for(const a of SNAPS)for(const b of SNAPS)assert.equal(changes(a,b).all.length,TOWERS.filter(d=>lookAt(d,a)!==lookAt(d,b)).length,a+' to '+b)});
+test('towers expected to finish are under construction with a published year',()=>changes(TODAY,2030).expected.forEach(d=>assert(d.s===BUILD_S&&d.y<=2030)));
+test('nothing changes after the last published year, and the text says so',()=>{assert.equal(changes(2030,2040).all.length,0);assert.match(sentence(2040),new RegExp('after '+LAST))});
+test('a filter on an unknown value never passes',()=>TOWERS.filter(d=>!d.h).forEach(d=>assert(!passes(d,{...BLANK,h:100}))));
+test('no filter passes everything',()=>assert(TOWERS.every(d=>passes(d,BLANK))));
+test('timeline bars count each dated tower at most once',()=>assert(BARS.reduce((a,b)=>a+b)<=TOWERS.filter(d=>d.y).length));
+test('spotlight lists hold only upcoming projects with the fact they rank by',()=>SPOTS.forEach(s=>{assert(s.L.length);s.L.forEach(d=>assert(d.s!==DONE_S))}));
+test('a gap is named only when the fact is missing',()=>TOWERS.forEach(d=>{const g=gaps(d);assert.equal(g.includes('developer'),!d.d);assert.equal(g.includes('completion year'),!d.y)}));
+test('headline is empty when nothing changed',()=>{assert.equal(headline(2030,2040),'');assert.match(headline(2026,2030),/expected/)});
+console.log(n+' checks passed');
