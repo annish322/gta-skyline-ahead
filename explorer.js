@@ -78,9 +78,12 @@ function run(w,el,o){const {scene,camera,items}=w,canvas=renderer.domElement,sti
  const around0=(A,t)=>{const c=Math.cos(t),s=Math.sin(t);for(const q of [camera.position,T]){const x=q.x-A.x,z=q.z-A.z;q.x=A.x+x*c+z*s;q.z=A.z+z*c-x*s}};
  // Keeps the turning point on the city without moving the picture: it only slides along the line of sight
  const level=()=>{const c=camera.position,y=T.y<0?0:T.y>600?600:NaN;if(y===y&&c.y>y+1){const k=(c.y-y)/(c.y-T.y);T.sub(c).multiplyScalar(k).add(c)}const r=dist();if(r<40)T.sub(c).multiplyScalar(40/Math.max(r,.01)).add(c)};
- const za=new V();function zoom(f,at){const A=za.copy(at),d=camera.position.distanceTo(A);f=f<1?Math.max(f,Math.min(1,30/d)):Math.min(f,Math.max(1,FAR/dist()));for(const q of [camera.position,T])q.sub(A).multiplyScalar(f).add(A);level();if(f>1){sph.setFromVector3(v3.copy(camera.position).sub(T));const m=tip0(sph.radius);if(sph.phi>m){sph.phi=Math.max(m,sph.phi-.05);camera.position.setFromSpherical(sph).add(T)}}return f}
+ // Everything scales about one point, and any tilt turns about it too, so that point never leaves the pointer
+ const za=new V(),side3=new V();function zoom(f,at){const A=za.copy(at),d=camera.position.distanceTo(A);f=f<1?Math.max(f,Math.min(1,30/d)):Math.min(f,Math.max(1,FAR/dist()));for(const q of [camera.position,T])q.sub(A).multiplyScalar(f).add(A);level();if(f>1){sph.setFromVector3(v3.copy(camera.position).sub(T));const m=tip0(sph.radius);if(sph.phi>m){const t=Math.max(m,sph.phi-.05)-sph.phi;side3.set(Math.cos(sph.theta),0,-Math.sin(sph.theta));for(const q of [camera.position,T])q.sub(A).applyAxisAngle(side3,t).add(A);level()}}return f}
  let glide=null,goal=0,zA=null,zAt=0,zX=0,zY=0,trail=[],kv={f:0,s:0,t:0,p:0,z:0};
- const zoomTo=(n,x,y)=>{const now=performance.now();if(!zA||now-zAt>320||Math.hypot(x-zX,y-zY)>12){zA=grab(x,y)||T.clone();zX=x;zY=y}zAt=now;goal=clamp(goal+n,-2.4,2.4);glide=null;ask()};
+ // Pointing at the sky: fly along that open line of sight, and back away level so the view never sinks into the ground
+ let sky=false;const ahead=(x,y,n)=>{const d=dirAt(x,y,new V());if(n>0)d.y=0;return d.normalize().multiplyScalar(Math.max(dist(),camera.position.y)).add(camera.position)};
+ const zoomTo=(n,x,y)=>{const now=performance.now();if(!zA||sky||now-zAt>320||Math.hypot(x-zX,y-zY)>12){zA=grab(x,y,60);sky=!zA;zA??=ahead(x,y,n);zX=x;zY=y}zAt=now;goal=clamp(goal+n,-2.4,2.4);glide=null;ask()};
  const stopAll=()=>{glide=null;goal=0;drift=0;if(fly&&!fly.then)fly=null};
  // Speed over the last tenth of a second becomes the glide after letting go
  const mark=(x,z,t,p)=>{const now=performance.now();trail.push([now,x,z,t,p]);while(trail.length&&now-trail[0][0]>100)trail.shift()};
@@ -211,10 +214,11 @@ function run(w,el,o){const {scene,camera,items}=w,canvas=renderer.domElement,sti
   if(act){if(e.type==='pointerup'&&(act.k==='pan'||act.k==='turn'))release()}
   else if(down&&!walk&&e.type==='pointerup'&&e.button===0&&!e.ctrlKey){const now=performance.now();if(full&&now-tapAt<340){tapAt=0;if(sel||lm)focus();else if(!fly)zoomTo(-.95,e.clientX,e.clientY)}else{tapAt=now;const i=hit(e),m=!i&&hitMark(e);if(m)chooseMark(m);else if(i||sel||lm)choose(i||null)}}act=null;down=null;ask()};
  for(const t of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(t,lift,S);
- canvas.addEventListener('pointerleave',()=>{if(o.embed&&!touches.size)zoomOn=false;tip.hidden=true;if(hov){hov=null;glowUp();ask()}},S);
+ el.addEventListener('pointerleave',()=>{if(o.embed&&!touches.size)zoomOn=false},S);canvas.addEventListener('pointerleave',()=>{tip.hidden=true;if(hov){hov=null;glowUp();ask()}},S);
  // Wheel notches, trackpad scrolling and trackpad pinches all feed one smooth zoom
- canvas.addEventListener('wheel',e=>{if(!zoomOn||o.hero)return;e.preventDefault();hintOff();tip.hidden=true;drift=0;if(fly&&!fly.then)fly=null;if(fly)return;const px=e.deltaY*(e.deltaMode===1?33:e.deltaMode===2?400:1);
-  if(walk){const v=clamp(-px*.07,-9,9);step(-Math.sin(walk.yaw)*v,-Math.cos(walk.yaw)*v);return ask()}zoomTo(clamp(px*(e.ctrlKey?.011:.0023),-.4,.4),e.clientX,e.clientY)},{...S,passive:false});
+ // The wheel works wherever the pointer is, labels and buttons included. Only panels that scroll keep it.
+ el.addEventListener('wheel',e=>{if(!zoomOn||o.hero||e.target.closest('.g-side,.pick,.g-filt,.g-help,#gr'))return;e.preventDefault();hintOff();tip.hidden=true;drift=0;if(fly&&!fly.then)fly=null;if(fly)return;const px=e.deltaY*(e.deltaMode===1?33:e.deltaMode===2?400:1);
+  if(walk){const v=clamp(-px*.07,-9,9);step(-Math.sin(walk.yaw)*v,-Math.cos(walk.yaw)*v);return ask()}zoomTo(clamp(px*(e.ctrlKey?.011:.005),-.7,.7),e.clientX,e.clientY)},{...S,passive:false});
  // The compass works like a small joystick: drag it to turn and tilt, click it to face north
  const cp=$('.cp');if(cp){let q=null,far=0;cp.addEventListener('pointerdown',e=>{cp.setPointerCapture(e.pointerId);stopAll();hintOff();q=[e.clientX,e.clientY];far=0;if(!walk)pivot()},S);cp.addEventListener('pointermove',e=>{if(!q)return;const x=e.clientX-q[0],y=e.clientY-q[1];far+=Math.hypot(x,y);if(far<4)return;q=[e.clientX,e.clientY];if(walk){walk.yaw+=x*.012;walk.pitch=clamp(walk.pitch-y*.008,-1.3,1.4)}else spin(x*.012,-y*.008);ask()},S);for(const t of ['pointerup','pointercancel'])cp.addEventListener(t,()=>{q=null},S);
   cp.addEventListener('click',e=>{if(e.detail&&far>=4)return;if(walk){walk.yaw=0;return ask()}sph.setFromVector3(v3.copy(camera.position).sub(T));v3.setFromSphericalCoords(sph.radius,sph.phi,0);go(v3.add(T).toArray(),T.toArray(),600)},S)}
