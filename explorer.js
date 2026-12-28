@@ -9,9 +9,9 @@ import {picks,num} from './core.js';
 import {renderer,getWorld,TINT,KEY,xz,geoAt,EDGE} from './skyline/world.js';
 import {U,SKYR,setLight as paintLight} from './skyline/look.js';
 import {markAt} from './skyline/landmarks.js';
-import {TODAY,snap,SNAPS,LAST,lookAt,layer,changes,sentence,headline,passes,BLANK} from './skyline/years.js';
+import {TODAY,snap,SNAPS,LAST,lookAt,layer,sentence,headline,passes,BLANK} from './skyline/years.js';
 import {markup,views,spot,diff,stop,STOPS,VIEWS,heightKey,homesKey} from './skyline/ui.js';
-import {project,landmark,planning,nearby} from './skyline/panel.js';
+import {project,landmark,planning} from './skyline/panel.js';
 import {loadHoods,hoodAt,loadParks,parkNear,SITES,ring,lineOf} from './skyline/context.js';
 
 const CLEAR=new THREE.Color();let light='day';const setLight=(w,...a)=>paintLight(w,renderer,...a);
@@ -44,7 +44,7 @@ const RED=new THREE.LineBasicMaterial({color:0xffffff,toneMapped:false});
 
 function run(w,el,o){const {scene,camera,items}=w,canvas=renderer.domElement,still=matchMedia('(prefers-reduced-motion:reduce)').matches,small=innerWidth<900,full=!o.embed;
  let plans=!!o.plans,mode='all',blend=null,ratio=Math.min(devicePixelRatio,o.hero||small?1.5:2),slow=0,last=0,shade='',year=snap(o.year)||TODAY,from=year,sel=null,lm=null,hov=null,raf=0,fly=null,walk=null,heat=!!o.heat,T0=null,PK=null,HD=null,playing=0,tour=-1,sideKind='';
- const on={ctx:true,done:true,build:true,ok:true,plan:true,transit:!o.hero,future:!o.hero,park:true,marks:full,sites:false,hoods:false,dens:false},fil={...BLANK},reach=o.hero?2500:small?3600:5600,keep=small?8:18;
+ const on={ctx:true,done:true,build:true,ok:true,plan:true,transit:!o.hero,future:!o.hero,park:true,names:false,sites:false,hoods:false,dens:false},fil={...BLANK},reach=o.hero?2500:small?3600:5600,keep=small?8:18;
  let cmp=snap(o.compare)?{y:snap(o.compare),x:.5}:null;if(cmp&&!snap(o.year))year=2040;light=o.light||(o.hero?'dusk':'day');setLight(w,light);U.heat.value=heat?1:0;renderer.setPixelRatio(ratio);
  el.innerHTML=markup(full,on);
  el.classList.toggle('emb',!!o.embed);el.classList.toggle('bare',!!o.hero);el.prepend(canvas);canvas.tabIndex=o.hero?-1:0;canvas.setAttribute('role',o.hero?'img':'application');canvas.setAttribute('aria-label','3D model of Toronto and the GTA. Arrow keys move, Shift with arrow keys turns and tilts, plus and minus zoom. Use the search box to choose a building by name.');canvas.style.touchAction=o.embed?'pan-y':'none';
@@ -125,12 +125,12 @@ function run(w,el,o){const {scene,camera,items}=w,canvas=renderer.domElement,sti
  // Two years at once: the same view drawn twice, each half clipped. Shadows follow the earlier year.
  const paint=()=>{if(!cmp){renderer.setScissorTest(false);return renderer.render(scene,camera)}const W=el.clientWidth,H=el.clientHeight,x=Math.round(W*cmp.x);renderer.setScissorTest(true);state(cmp.y,false);renderer.setScissor(0,0,x,H);renderer.render(scene,camera);state(year,plans);renderer.setScissor(x,0,W-x,H);renderer.render(scene,camera);renderer.setScissorTest(false)};
 
- /* Labels. Earlier ones win when two would overlap: what just changed, then the chosen project's neighbours, landmarks, areas, stations and parks. */
+ /* Labels. Earlier ones win when two would overlap: the chosen building, then areas, stations and parks. A building is named only once it is chosen; station and park names are a layer. */
  const box=$('.tags'),tags=[],own=[];const add=(L,t)=>{t.b=document.createElement(t.href?'a':t.act?'button':'span');t.b.textContent=t.text;t.b.className=t.c||'';if(t.href)t.b.href=t.href;if(t.act)t.b.addEventListener('click',t.act);t.b.style.display='none';t.css='';box.append(t.b);t.w=t.text.length*7.6+26;L.push(t);return t};
- if(!o.hero){if(full){for(const m of w.marks){const it=m.d&&items.find(i=>i.d===m.d);add(tags,{text:m.n,c:'mk',p:[m.x,m.top,m.z],act:()=>m.d?choose(items.find(i=>i.d===m.d)):chooseMark(m),see:(d,far)=>on.marks&&!walk&&d<3600&&far>330&&(!it||!!it.now)})}
+ if(!o.hero){if(full){
    const AR=DISTRICTS.map(d=>{const L=items.filter(i=>d.hoods.includes(i.d.hood)),v=viewOf(d.id)[1];return {L,d,p:[v[0],420,v[2]]}}).sort((a,b)=>b.L.length-a.L.length);for(const {L,d,p} of AR)add(tags,{L,n:L.length,name:SHORT[d.id]||d.n.replace(/ Toronto$|,.*| and .*|:.*/,''),area:1,p,text:'',act:()=>place(d.id),see:(_,far)=>far>=4500&&!walk&&!on.dens&&!on.hoods});
    for(const s of SITES)add(tags,{text:s.i.n+(s.i.s==='Open'?'':` (${s.i.s.toLowerCase()})`),c:'si',href:'#/transit/'+s.i.id,p:[s.x,60,s.z],see:(_,far)=>on.sites&&far<26000&&!walk})}
-  for(const h of w.halts)add(tags,{text:h.n+(h.fu?' (planned)':''),c:h.fu?'fu':'',p:h.p,h,see:(d,far)=>h.on&&d<=(walk?700:clamp(far*2.6,1500,3600))&&far<=5200})}
+  for(const h of w.halts)add(tags,{text:h.n+(h.fu?' (planned)':''),c:h.fu?'fu':'',p:h.p,h,see:(d,far)=>on.names&&h.on&&d<=(walk?700:clamp(far*2.6,1500,3600))&&far<=5200})}
  let bl=[],blAt=0;const blocks=()=>{const n=performance.now();if(n-blAt>400){blAt=n;const b=el.getBoundingClientRect();bl=[...$$('.g-find,.g-side,.g-fb,.g-filt,.g-help,.g-nav,.g-mini,.g-bar,.g-key,.pick')].map(p=>p.getBoundingClientRect()).filter(r=>r.width).map(r=>[r.left-b.left,r.top-b.top,r.right-b.left,r.bottom-b.top])}return bl.slice()};const hide=t=>{if(t.css!==''){t.css='';t.b.style.display='none'}};
  function overlay(){const W=el.clientWidth,H=el.clientHeight,used=blocks(),cp=camera.position,far=dist();for(const t of [...own,...tags]){const d=Math.hypot(t.p[0]-cp.x,t.p[2]-cp.z,cp.y);if(!t.text||!t.see(d,far)){hide(t);continue}v3.set(...t.p).project(camera);const x=(v3.x+1)/2*W,y=(1-v3.y)/2*H,r=[x-t.w/2,y-34,x+t.w/2,y];
    if(v3.z>=1||r[0]<4||r[2]>W-4||r[1]<4||r[3]>H-20||used.some(q=>r[0]<q[2]&&r[2]>q[0]&&r[1]<q[3]&&r[3]>q[1])){hide(t);continue}used.push(r);const css=`transform:translate(${Math.round(x-t.w/2)}px,${Math.round(y-34)}px);width:${Math.round(t.w)}px`;if(css!==t.css){t.css=css;t.b.style.cssText=css}}
@@ -152,11 +152,10 @@ function run(w,el,o){const {scene,camera,items}=w,canvas=renderer.domElement,sti
   w.nature.forEach(m=>m.visible=on.park);w.woods=on.park;w.low=on.ctx;w.context.visible=on.ctx;w.reach(camera.position);w.trees();for(const i of items)if(i.d.s!==DONE_S)i.ghost.opacity=(i.d.s===BUILD_S?.4:.27)*((blend?.b||light)==='day'?1.7:1);
   if(HD){HD.lines.visible=on.hoods;HD.fills.forEach(m=>m.visible=on.dens)}
   const sk=on.ctx+'|'+on.park+items.map(i=>i.mesh.castShadow?1:0).join('');if(sk!==shade){shade=sk;renderer.shadowMap.needsUpdate=true}labels();ui();save();ask()}
- // Labels that depend on the moment: towers that just changed, or the neighbours of the chosen one, and the parks in view
- function labels(){own.splice(0).forEach(t=>t.b.remove());if(!full)return;const near=(d,far)=>far<9000&&!walk;
-  if(from!==year&&!cmp&&!sel){const C=changes(from,year,items.filter(i=>i.now||from>year).map(i=>i.d)),L=year>=from?[...C.expected,...C.finished]:[];for(const d of L.slice(0,14)){const i=items.find(q=>q.d===d);add(own,{text:`${d.n}, ${d.s===DONE_S?'finished':'expected'} ${d.y}`,c:'ch '+KEY(d),p:[i.x,(d.h||20)+14,i.z],act:()=>choose(i),see:near})}}
-  if(sel){const d=sel.d;add(own,{text:d.n,c:'me '+KEY(d),p:[sel.x,(d.h||20)+14,sel.z],see:()=>!!sel?.now});for(const {e} of nearby(d.at,d).filter(x=>items.find(i=>i.d===x.e).now).slice(0,6)){const i=items.find(q=>q.d===e);add(own,{text:e.n,c:'nr '+KEY(e),p:[i.x,(e.h||20)+14,i.z],act:()=>choose(i),see:(q,far)=>far<2600&&!walk})}}
-  if(PK&&on.park)for(const k of PK.slice(0,220))add(own,{text:k.n,c:'pk',p:[k.at[0],14,k.at[1]],see:(d,far)=>d<(k.a>120000?3800:1500)&&far<4200&&!walk});
+ // Labels that depend on the moment: the chosen building, and parks and neighbourhoods when those names are on
+ function labels(){own.splice(0).forEach(t=>t.b.remove());if(o.hero)return;
+  const pick1=sel?{text:sel.d.n,c:'me '+KEY(sel.d),p:[sel.x,(sel.d.h||20)+14,sel.z],see:()=>!!sel?.now}:lm?{text:lm.n,c:'me F',p:[lm.x,lm.top,lm.z],see:()=>true}:null;if(pick1)add(own,pick1);if(!full)return;
+  if(PK&&on.park&&on.names)for(const k of PK.slice(0,220))add(own,{text:k.n,c:'pk',p:[k.at[0],14,k.at[1]],see:(d,far)=>d<(k.a>120000?3800:1500)&&far<4200&&!walk});
   if(HD&&(on.hoods||on.dens))for(const h of HD.L)add(own,{text:h.n+(on.dens?`, ${num(h.per)}`:''),c:'hd',p:[h.at[0],20,h.at[1]],see:(d,far)=>camera.position.y>900&&far<30000&&!walk})}
  function ui(){blAt=0;requestAnimationFrame(()=>{const b=$('.g-bar');if(b)el.style.setProperty('--dock',b.offsetHeight+'px')});const near=cmp?`Left ${cmp.y}, right ${year}. Drag the line to compare the same view.`:from!==year&&headline(from,year,TOWERS.filter(d=>passes(d,fil)))||'';
   $('.say').innerHTML=(near?`<b>${near}${/\.$/.test(near)?'':'.'}</b> `:'')+sentence(year)+(plans&&year>=TODAY?' Plans with no date are included, which is not a forecast.':'');if($('#und'))$('#und').checked=plans;
@@ -209,7 +208,8 @@ function run(w,el,o){const {scene,camera,items}=w,canvas=renderer.domElement,sti
   if(!act){if(down&&Math.hypot(q.x-down.x,q.y-down.y)<(down.touch?8:4))return;down?begin(down.x,down.y,down.turn):begin(px,py,!!o.embed)}
   if(act.k==='turn'){const t=(act.x-q.x)*TURN(),p=(act.y-q.y)*TURN()*(o.embed&&e.pointerType==='touch'?0:.8);spin(t,p);mark(0,0,t,p)}else{const [x,z]=pan(act.x,act.y,q.x,q.y,act.A);mark(x,z,0,0)}act.x=q.x;act.y=q.y;ask()},S);
  function hover(e){if(e.pointerType==='touch'||e.buttons||busy||fly||glide||goal||o.hero)return;busy=1;requestAnimationFrame(()=>{busy=0});const i=hit(e);canvas.style.cursor=i?'pointer':'grab';if(i!==hov){hov=i;glowUp();ask()}if(!i){const h=on.dens&&HD?floor(e):null,q=h&&hoodAt(HD,h[0],h[1]);if(q){tip.innerHTML=`<b>${q.n}</b><em>${num(q.add)} homes on file</em>${num(q.active)} active, ${num(q.proposed)} proposed. ${num(q.homes)} homes in the last census.`;tip.hidden=false;tip.style.left=Math.min(e.clientX+18,innerWidth-310)+'px';tip.style.top=Math.min(e.clientY+18,innerHeight-120)+'px'}else tip.hidden=true;return}
-  requestAnimationFrame(()=>{if(gone||hov!==i||touches.size)return;tip.innerHTML=`<b>${i.d.n}</b><em>${o.size(i.d)}</em>${i.d.top?'Topped out':i.d.s}. ${o.due(i.d)}`;tip.hidden=false;tip.style.left=Math.min(e.clientX+18,innerWidth-310)+'px';tip.style.top=Math.min(e.clientY+18,innerHeight-120)+'px'})}
+  // A building only lights up under the pointer; its name and details wait for a click
+  tip.hidden=true}
  const lift=e=>{if(!touches.delete(e.pointerId))return;canvas.style.cursor='grab';if(touches.size){act=null;down=null;return}
   if(act){if(e.type==='pointerup'&&(act.k==='pan'||act.k==='turn'))release()}
   else if(down&&!walk&&e.type==='pointerup'&&e.button===0&&!e.ctrlKey){const now=performance.now();if(full&&now-tapAt<340){tapAt=0;if(sel||lm)focus();else if(!fly)zoomTo(-.95,e.clientX,e.clientY)}else{tapAt=now;const i=hit(e),m=!i&&hitMark(e);if(m)chooseMark(m);else if(i||sel||lm)choose(i||null)}}act=null;down=null;ask()};
