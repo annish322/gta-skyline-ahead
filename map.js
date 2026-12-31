@@ -1,10 +1,11 @@
-// Street map. Roads and shoreline come from geo.json (OpenStreetMap, simplified); Leaflet loads only when a map is shown.
+// Street map. Shoreline and main streets come from geo.json, small streets from lanes.json (OpenStreetMap, simplified); Leaflet loads only when a map is shown.
 import {byId,DONE_S,BUILD_S,OK_S} from './data.js';
 import {glyph,catOf,far} from './core.js';
 import {INFRA,IK} from './infra.js';
 const LEAF='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min';
 let leaf;const leaflet=()=>leaf??=new Promise((ok,no)=>{document.head.append(Object.assign(document.createElement('link'),{rel:'stylesheet',href:LEAF+'.css'}),Object.assign(document.createElement('script'),{src:LEAF+'.js',onload:()=>ok(window.L),onerror:()=>{leaf=null;no(Error('Leaflet'))}}))});
-let geo;export const geoData=()=>geo??=fetch('geo.json').then(r=>{if(!r.ok)throw Error(r.status);return r.json()}).then(J=>J.map(([k,n,a])=>{const p=[];let x=0,y=0;for(let i=0;i<a.length;i+=2){x+=a[i];y+=a[i+1];p.push([43+x/1e5,y/1e5-80])}return {k,n,p}})).catch(e=>{geo=null;throw e});
+const ways=f=>fetch(f).then(r=>{if(!r.ok)throw Error(r.status);return r.json()}).then(J=>J.map(([k,n,a])=>{const p=[];let x=0,y=0;for(let i=0;i<a.length;i+=2){x+=a[i];y+=a[i+1];p.push([43+x/1e5,y/1e5-80])}return {k,n,p}}));
+let geo,lanes;export const geoMain=()=>geo??=ways('geo.json').catch(e=>{geo=null;throw e}),geoLanes=()=>lanes??=ways('lanes.json').catch(e=>{lanes=null;throw e}),geoData=()=>Promise.all([geoMain(),geoLanes()]).then(a=>a.flat());
 // Every named street once, with all its pieces. Collector and express lanes count as one highway.
 const plain=n=>n.replace(/^Macdonald[-–]Cartier Freeway/,'Highway 401').replace(/ (Express|Collectors?)$/,'');
 let named;export const streets=()=>named??=geoData().then(J=>{const M=new Map();for(const {k,n,p} of J)if(n&&!/Ramp$/.test(n)&&k!=='w'&&k!=='i'){const q=plain(n).replace(/^St /,'St. ');(M.get(q)||M.set(q,[]).get(q)).push(p)}return M}).catch(e=>{named=null;throw e});
@@ -17,8 +18,8 @@ const TOWNS=[['Toronto',43.715,-79.40],['Mississauga',43.605,-79.68],['Brampton'
 const KEY=d=>d.s===DONE_S?'F':d.s===BUILD_S?'C':d.s===OK_S?'A':'P';
 
 export function makeMap(el,o){let map,dead=false;const ctl={destroy(){dead=true;if(!map)return;
- // A redraw can still be queued when the visitor leaves. It has nothing left to draw on, so it is called off
- const C=[];map.eachLayer(l=>{if(l._redraw&&l._ctx)C.push(l)});map.remove();for(const c of C){cancelAnimationFrame(c._redrawRequest);c._redraw=c._draw=c._update=()=>{}}}};
+ // Leaflet can still have a redraw or the end of a zoom waiting when the visitor leaves, and does not always keep track of them. Both are made harmless
+ const C=[];map.eachLayer(l=>{if(l._redraw&&l._ctx)C.push(l)});map.stop();map._animatingZoom=false;for(const c of C)c._clear=c._draw=c._update=()=>{};map.remove()}};
  leaflet().then(L=>{if(!dead)map=build(L,el,o)}).catch(()=>{if(!dead)el.innerHTML='<p style="padding:24px">The map could not load. Check your connection and reload the page.</p>';if(o.state)o.state.textContent=''});return ctl}
 
 const DOT={A:'#1f8a70',P:'#8d4fc4',F:'#2f66b3',C:'#c47a0c'};

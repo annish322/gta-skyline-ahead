@@ -2,7 +2,7 @@
 import {TOWERS,HOODS,STATIONS,KIND,DONE_S,BUILD_S,OK_S,PLAN_S,PHOTOS} from './data.js';
 import {$,$$,esc,km,num,sum,KEY,credit,when} from './core.js';
 import {LINES,INFRA} from './infra.js';
-import {geoData,FARSHORE} from './map.js';
+import {geoData,geoMain,FARSHORE} from './map.js';
 
 /* ---------- Public data, fetched once and only when a page needs it ---------- */
 const memo=new Map(),json=f=>{if(!memo.has(f)){const p=fetch(f).then(r=>{if(!r.ok)throw Error(f+' '+r.status);return r.json()});p.catch(()=>memo.delete(f));memo.set(f,p)}return memo.get(f)};
@@ -39,7 +39,7 @@ export const photoBA=(a,b,title,note,ratio='4/3')=>`<figure class="cmpfig"><h3>$
 /* ---------- Printable SVG map of any area ---------- */
 const DOT={F:'#2f66b3',C:'#c47a0c',A:'#1f8a70',P:'#8d4fc4'};
 export async function svgMap(b,{w=960,h=560,future=1,towers=[],dots=[],at=null,rad=0,label=1,title='Map',stations=1,roads='mps',areas=null}={}){
- const [G,P,T]=await Promise.all([geoData(),parks(),transit()]),kx=Math.cos((b[0][0]+b[1][0])/2*Math.PI/180)*111.32,ky=110.95;let W=(b[1][1]-b[0][1])*kx,H=(b[1][0]-b[0][0])*ky;const s=Math.min(w/W,h/H),cx=(b[0][1]+b[1][1])/2,cy=(b[0][0]+b[1][0])/2;
+ const [G,P,T]=await Promise.all([/[tr]/.test(roads)?geoData():geoMain(),parks(),transit()]),kx=Math.cos((b[0][0]+b[1][0])/2*Math.PI/180)*111.32,ky=110.95;let W=(b[1][1]-b[0][1])*kx,H=(b[1][0]-b[0][0])*ky;const s=Math.min(w/W,h/H),cx=(b[0][1]+b[1][1])/2,cy=(b[0][0]+b[1][0])/2;
  const xy=([la,lo])=>[(w/2+(lo-cx)*kx*s),(h/2-(la-cy)*ky*s)],f=n=>n.toFixed(1),out=p=>{let a=1e9,c=-1e9,d=1e9,e=-1e9;for(const q of p){const [x,y]=xy(q);a=Math.min(a,x);c=Math.max(c,x);d=Math.min(d,y);e=Math.max(e,y)}return c<-20||a>w+20||e<-20||d>h+20},path=(p,z='')=>{let o='',px,py;for(const q of p){const [x,y]=xy(q);if(o&&Math.hypot(x-px,y-py)<.9)continue;o+=(o?'L':'M')+f(x)+' '+f(y);px=x;py=y}return o+z};
  const C={land:'#eef1f5',water:'#c9dcec',park:'#cfe3cd',r:{m:'#e6b160',p:'#b7c2cf',s:'#c9d2dc',t:'#d6dde5',r:'#dde3ea'},ink:'#1d2a3f',halo:'#fff'};
  const shore=G.find(g=>g.k==='w'),isl=G.filter(g=>g.k==='i').map(g=>g.p);let o=`<rect width="${w}" height="${h}" fill="${C.land}"/>`;

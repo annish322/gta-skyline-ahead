@@ -126,7 +126,7 @@ const lazyMap=(el,o)=>{const start=()=>import('./map.js').then(m=>{if(el.isConne
 /* ---------- 3D explorer ---------- */
 function skyline(_,qs){const p=new URLSearchParams(qs);
  main.innerHTML=`<div class="sky" id="sky"><div class="wait" role="status"><h1>Building the city model</h1><p class="soft">Loading building shapes…</p></div></div>`;
- if(!document.querySelector('link[as=fetch]'))for(const f of ['3d/tall.json','geo.json'])document.head.append(Object.assign(document.createElement('link'),{rel:'preload',as:'fetch',crossOrigin:'anonymous',href:f}));
+ if(!document.querySelector('link[as=fetch]'))for(const f of ['3d/core.json','geo.json'])document.head.append(Object.assign(document.createElement('link'),{rel:'preload',as:'fetch',crossOrigin:'anonymous',href:f}));
  import('./explorer.js').then(m=>{if($('#sky'))cleanup.push(m.openExplorer($('#sky'),{tower:p.get('tower'),area:p.get('area'),at:p.get('at'),year:+p.get('year'),plans:p.get('plans')==='1',compare:+p.get('compare')||0,light:['dusk','night'].includes(p.get('light'))?p.get('light'):'',heat:p.get('color')==='height',mine:p.has('mine')?p.get('mine').split(',').filter(Boolean):null,norail:p.get('rail')==='0',status,size,due}))}).catch(e=>{console.error(e);if($('#sky'))$('#sky').innerHTML='<div class="wait"><h1>The 3D model could not start</h1><p>Your browser may have 3D graphics turned off, or the connection dropped. The map shows the same towers.</p><a class="btn go" href="#/map">Open the map</a></div>'});
  return {t:'Explore the skyline in 3D',d:'Interactive 3D skyline of the Greater Toronto Area with completed, rising, approved and proposed towers, year by year from 1990 to 2040.'}}
 

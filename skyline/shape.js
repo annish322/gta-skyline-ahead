@@ -9,7 +9,9 @@ export const mid=p=>[p.reduce((s,q)=>s+q[0],0)/p.length,p.reduce((s,q)=>s+q[1],0
 export const areaOf=p=>Math.abs(p.reduce((s,q,i)=>{const r=p[(i+1)%p.length];return s+q[0]*r[1]-r[0]*q[1]},0))/2;
 export const within=(p,x,z)=>{let c=false;for(let i=0,j=p.length-1;i<p.length;j=i++)if((p[i][1]>z)!==(p[j][1]>z)&&x<(p[j][0]-p[i][0])*(z-p[i][1])/(p[j][1]-p[i][1])+p[i][0])c=!c;return c};
 
-const buffers=(pos,nor,col,sd)=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('normal',new THREE.BufferAttribute(Int8Array.from(nor,v=>Math.round(v*127)),3,true));g.setAttribute('color',new THREE.BufferAttribute(Uint8Array.from(col,v=>Math.max(0,Math.min(255,Math.round(v*255)))),3,true));g.setAttribute('aS',new THREE.Float32BufferAttribute(sd,2));return g};
+// Plain loops: this runs over millions of numbers before the first view
+const pack=(A,a,k,lo)=>{const o=new A(a.length);for(let i=0;i<o.length;i++)o[i]=Math.max(lo,Math.min(k,Math.round(a[i]*k)));return o};
+const buffers=(pos,nor,col,sd)=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('normal',new THREE.BufferAttribute(pack(Int8Array,nor,127,-127),3,true));g.setAttribute('color',new THREE.BufferAttribute(pack(Uint8Array,col,255,0),3,true));g.setAttribute('aS',new THREE.Float32BufferAttribute(sd,2));return g};
 
 // Walls with hard edges, plus roofs
 export function extrude(vols){const pos=[],nor=[],col=[],sd=[];

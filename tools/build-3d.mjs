@@ -1,4 +1,4 @@
-﻿// Builds site/3d: tall.json (everything 16 m and up, always loaded), one file per 4 km tile (the rest), ground.png (how built-up the land is)
+﻿// Builds site/3d: core.json and far.json (everything 16 m and up, downtown and tracked projects first), one file per 4 km tile (the rest), ground.png (how built-up the land is)
 import fs from 'fs';import zlib from 'zlib';const SITE=process.argv[2],D=process.argv[3],LA=43.6532,LO=-79.3832,kx=la=>111320*Math.cos(la*Math.PI/180),KX=kx(LA),KY=110950,S=4000;
 const U='file:///'+SITE.replace(/\\/g,'/'),{DISTRICTS}=await import(U+'/districts.js'),{TOWERS}=await import(U+'/data.js');
 // Third argument: the unpacked City of Toronto 3D Massing folder. Its measured heights replace missing and low-rise ones
@@ -23,7 +23,9 @@ for(const f of fs.readdirSync(D+'/ov/part'))for(const [h0,A,parts,...a] of JSON.
  const B=box(p),[t,ox,oz]=T(tiles,m);if(!B)continue;if(A>1500||A>350&&A/B.A<.72){n.poly++;t.p.push(enc(h,0,0,simp(p,1.2),ox,oz))}else{n.box++;t.b.push([Math.round((B.x-ox)*2),Math.round((B.z-oz)*2),Math.round(B.w*2),Math.round(B.l*2),(Math.round(B.t*180/Math.PI)+360)%180,Math.round(h*2)])}}
 fs.rmSync(SITE+'/3d',{recursive:true,force:true});fs.mkdirSync(SITE+'/3d');let bytes=0,gz=0,max=0,few=0;const idx=[];
 for(const [k,t] of Object.entries(tiles)){if(t.b.length+t.p.length<40){few+=t.b.length+t.p.length;continue}t.b.sort((a,b)=>a[0]-b[0]);const c=[[],[],[],[],[],[]];let q=0;for(const r of t.b){c[0].push(r[0]-q);q=r[0];for(let i=1;i<6;i++)c[i].push(r[i])}const s=JSON.stringify({b:c,p:t.p});fs.writeFileSync(`${SITE}/3d/${k.replace(',','_')}.json`,s);idx.push(k);bytes+=s.length;const g=zlib.gzipSync(s).length;gz+=g;max=Math.max(max,g)}
-const s=JSON.stringify({tiles:idx,tall});fs.writeFileSync(SITE+'/3d/tall.json',s);
+// core.json opens the model: tall buildings downtown, and every tracked project. far.json has the other tall buildings and follows
+const near={},far={};for(const [k,L] of Object.entries(tall)){const [i,j]=k.split(',').map(Number),mid=Math.hypot(i+.5,j+.5)<1.7,a=mid?L:L.filter(r=>r[2]),b=mid?[]:L.filter(r=>!r[2]);if(a.length)near[k]=a;if(b.length)far[k]=b}
+const s=JSON.stringify({tiles:idx,tall:near});fs.writeFileSync(SITE+'/3d/core.json',s);fs.writeFileSync(SITE+'/3d/far.json',JSON.stringify(far));
 // Greyscale PNG
 const raw=Buffer.alloc((W+1)*H);for(let y=0;y<H;y++)for(let x=0;x<W;x++)raw[y*(W+1)+1+x]=Math.min(255,Math.round(cov[y*W+x]/(G*G)*420));
 const crc=b=>zlib.crc32(b),ch=(t,d)=>{const b=Buffer.concat([Buffer.from(t),d]),o=Buffer.alloc(b.length+8);o.writeUInt32BE(d.length,0);b.copy(o,4);o.writeUInt32BE(crc(b),b.length+4);return o},hd=Buffer.alloc(13);hd.writeUInt32BE(W,0);hd.writeUInt32BE(H,4);hd[8]=8;

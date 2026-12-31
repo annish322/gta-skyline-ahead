@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import {TOWERS,DONE_S,BUILD_S,OK_S,STATIONS,KIND} from '../data.js';
 import {districtOf} from '../districts.js';
-import {geoData,FARSHORE} from '../map.js';
+import {geoMain,geoLanes,FARSHORE} from '../map.js';
 import {parks,transit} from '../kit.js';
 import {LINES} from '../infra.js';
 import {LIGHT,SKYR,U,GLASS,SLAB,GRID,facade,plan,lake,landMat,grass,roadMat,skyMat,cars,beacons} from './look.js';
@@ -28,8 +28,10 @@ export let renderer;let world;const getJson=f=>fetch(f).then(r=>{if(!r.ok)throw 
 const step=(k,t)=>dispatchEvent(new CustomEvent('skyline-step',{detail:[k,t]}));
 export const getWorld=()=>world??=build().catch(e=>{world=null;throw e});
 async function build(){
- const [CITY,geo,PK,TR]=await Promise.all([getJson('3d/tall.json'),geoData(),parks().catch(()=>[]),transit().catch(()=>({lines:{},st:[]}))]);
+ const [CITY,geo,TR]=await Promise.all([getJson('3d/core.json'),geoMain(),transit().catch(()=>({lines:{},st:[]}))]);
  if(!renderer){renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});canvasGuard(renderer.domElement);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=false;renderer.toneMapping=THREE.ACESFilmicToneMapping}
+ // Only what the first view needs is waited for. Parks, small streets and tall buildings outside downtown are fetched next and added as they arrive
+ const soon=(f,n=4)=>f().catch(e=>n?new Promise(r=>setTimeout(r,4000)).then(()=>soon(f,n-1)):(console.warn('Part of the city did not load',e),null)),later=[soon(parks),soon(geoLanes),soon(()=>getJson('3d/far.json'))];
  U.map.value=new THREE.TextureLoader().load('3d/ground.png',()=>w.wake?.());U.map.value.anisotropy=8;
  step(.55,'Laying out streets and parks…');await rest();
  const mats={},mat=(k,o={})=>mats[k]=new THREE.MeshLambertMaterial(o),scene=new THREE.Scene();scene.background=new THREE.Color();scene.fog=new THREE.Fog(0,3000,14000);
@@ -48,10 +50,12 @@ async function build(){
  w.lie=lie;w.wire=wire;
  const strip=(a,p,q,w)=>{const dx=q[0]-p[0],dz=q[1]-p[1],l=Math.hypot(dx,dz);if(!l)return;const ux=dx/l,uz=dz/l,e=w*.35,nx=-uz*w/2,nz=ux*w/2,x1=p[0]-ux*e,z1=p[1]-uz*e,x2=q[0]+ux*e,z2=q[1]+uz*e;a.push(x1+nx,0,z1+nz,x2+nx,0,z2+nz,x2-nx,0,z2-nz,x1+nx,0,z1+nz,x2-nx,0,z2-nz,x1-nx,0,z1-nz)};
  const ribbon=(a,r,p,q,w)=>{const dx=q[0]-p[0],dz=q[1]-p[1],l=Math.hypot(dx,dz);if(!l)return;const ux=dx/l,uz=dz/l,e=w*.35,nx=-uz,nz=ux,P=[p[0]-ux*e,p[1]-uz*e],Q=[q[0]+ux*e,q[1]+uz*e],h=w/2;for(const [c,s,t] of [[P,1,0],[Q,1,l],[Q,-1,l],[P,1,0],[Q,-1,l],[P,-1,0]]){a.push(c[0]+nx*s*h,0,c[1]+nz*s*h);r.push(nx,nz,s,t)}};
- const green=[],woods=new Map();for(const {p} of PK){const V=p.map(q=>new THREE.Vector2(...xz(q)));if(V.length>3&&V[0].equals(V.at(-1)))V.pop();if(V.length<3)continue;for(const [i,j,k] of THREE.ShapeUtils.triangulateShape(V,[])){const T=[V[i].x,V[i].y,V[j].x,V[j].y,V[k].x,V[k].y];green.push(T[0],0,T[1],T[4],0,T[5],T[2],0,T[3]);const key=Math.floor((T[0]+T[2]+T[4])/3/TILE)+','+Math.floor((T[1]+T[3]+T[5])/3/TILE);(woods.get(key)||woods.set(key,[]).get(key)).push(T)}}
- mat('tree',{flatShading:true});w.nature=green.length?[lie(green,mats.park=grass({side:THREE.DoubleSide}),-30)]:[];
- const WID={m:28,p:18,s:13,t:9,r:7},road=[],roadR=[],hwy=[],hwyR=[],far=[],farH=[];w.segs=[];for(const {k,p} of geo){if(!WID[k])continue;const P=p.map(xz);for(let i=1;i<P.length;i++){const a=P[i-1],b=P[i];ribbon(k==='m'?hwy:road,k==='m'?hwyR:roadR,a,b,WID[k]);if(k==='m'||k==='p')(k==='m'?farH:far).push(a[0],0,a[1],b[0],0,b[1]);if(k!=='r')w.segs.push([a,b,WID[k],k])}}
- const lane=(a,r,m,o)=>{const g=lie(a,m,o);g.geometry.setAttribute('aR',new THREE.Float32BufferAttribute(r,4));return g},DS={side:THREE.DoubleSide},streets=lane(road,roadR,mats.road=roadMat(DS,0,'1.'),-20),walks=new THREE.Mesh(streets.geometry,mats.walk=roadMat(DS,3.2,''));w.walks=paint(walks,-21);lane(hwy,hwyR,mats.hwy=roadMat(DS,0,'.6'),-18);const lr=new THREE.LineBasicMaterial(),lh=new THREE.LineBasicMaterial();wire(far,lr,-19);wire(farH,lh,-17);mats.road.color=lr.color;mats.hwy.color=lh.color;
+ mats.park=grass({side:THREE.DoubleSide});w.nature=[];const woods=new Map(),wooded=later[0].then(PK=>{const green=[];for(const {p} of PK||[]){const V=p.map(q=>new THREE.Vector2(...xz(q)));if(V.length>3&&V[0].equals(V.at(-1)))V.pop();if(V.length<3)continue;for(const [i,j,k] of THREE.ShapeUtils.triangulateShape(V,[])){const T=[V[i].x,V[i].y,V[j].x,V[j].y,V[k].x,V[k].y];green.push(T[0],0,T[1],T[4],0,T[5],T[2],0,T[3]);const key=Math.floor((T[0]+T[2]+T[4])/3/TILE)+','+Math.floor((T[1]+T[3]+T[5])/3/TILE);(woods.get(key)||woods.set(key,[]).get(key)).push(T)}}
+  if(green.length){const m=lie(green,mats.park,-30);m.visible=w.woods!==false;w.nature.push(m);w.wake?.()}});
+ mat('tree',{flatShading:true});
+ const WID={m:28,p:18,s:13,t:9,r:7},hwy=[],hwyR=[],far=[],farH=[];w.segs=[];const roads=(L,road=[],roadR=[])=>{for(const {k,p} of L){if(!WID[k])continue;const P=p.map(xz);for(let i=1;i<P.length;i++){const a=P[i-1],b=P[i];ribbon(k==='m'?hwy:road,k==='m'?hwyR:roadR,a,b,WID[k]);if(k==='m'||k==='p')(k==='m'?farH:far).push(a[0],0,a[1],b[0],0,b[1]);if(k!=='r')w.segs.push([a,b,WID[k],k])}}return [road,roadR]},main=roads(geo);
+ const lane=(a,r,m,o)=>{const g=lie(a,m,o);g.geometry.setAttribute('aR',new THREE.Float32BufferAttribute(r,4));return g},DS={side:THREE.DoubleSide};mats.road=roadMat(DS,0,'1.');mats.walk=roadMat(DS,3.2,'');w.walks=new THREE.Group();scene.add(w.walks);
+ const pave=r=>{const m=lane(...r,mats.road,-20);w.walks.add(paint(new THREE.Mesh(m.geometry,mats.walk),-21))};pave(main);later[1].then(L=>{if(L){pave(roads(L));w.wake?.()}});lane(hwy,hwyR,mats.hwy=roadMat(DS,0,'.6'),-18);const lr=new THREE.LineBasicMaterial(),lh=new THREE.LineBasicMaterial();wire(far,lr,-19);wire(farH,lh,-17);mats.road.color=lr.color;mats.hwy.color=lh.color;
  w.lines=[];for(const [k,n,color,fu] of LINES){const solid=[],thin=[];for(const L of TR.lines[k]||[]){const Q=L.map(xz);let run=0;const dash=90,gap=60;for(let i=1;i<Q.length;i++){const a=Q[i-1],b=Q[i],l=Math.hypot(b[0]-a[0],b[1]-a[1]);if(!l)continue;thin.push(a[0],0,a[1],b[0],0,b[1]);if(!fu){strip(solid,a,b,8);continue}
    for(let s=0;s<l;){const at=run%(dash+gap),e=Math.min(l,s+(at<dash?dash-at:dash+gap-at));if(at<dash){const f=s/l,g=e/l;strip(solid,[a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f],[a[0]+(b[0]-a[0])*g,a[1]+(b[1]-a[1])*g],11)}run+=e-s+1e-6;s=e+1e-6}}}
   if(solid.length)w.lines.push({n,k,fu,mesh:[lie(solid,new THREE.MeshBasicMaterial({color,toneMapped:false,side:THREE.DoubleSide}),-15),wire(thin,color,-14)]})}
@@ -64,7 +68,7 @@ async function build(){
  /* Buildings. Context first, tracked projects on top */
  const dec=(r,ox,oz)=>{const p=[];let x=0,z=0;for(let i=3;i<r.length;i+=2){x+=r[i];z+=r[i+1];p.push([ox+x/2,oz+z/2])}return p};
  const vol=(r,ox,oz)=>{const p=dec(r,ox,oz),h=r[0],[x,z]=mid(p);return {p,h,b:r[1],H:h,...material(h,areaOf(p),x,z)}};
- const ids=new Set(TOWERS.map(d=>d.id)),tagged={},tall=new Map();for(const [k,L] of Object.entries(CITY.tall)){const [i,j]=k.split(',').map(Number),out=[];for(const r of L){const v=vol(r,i*TILE,j*TILE);if(r[2]&&ids.has(r[2])){(tagged[r[2]]??=[]).push(v)}else{const q=restyle(v);if(q)out.push(q)}}tall.set(k,out)}
+ const ids=new Set(TOWERS.map(d=>d.id)),tagged={},read=T=>{const tall=new Map();for(const [k,L] of Object.entries(T)){const [i,j]=k.split(',').map(Number),out=[];for(const r of L){const v=vol(r,i*TILE,j*TILE);if(r[2]&&ids.has(r[2])){(tagged[r[2]]??=[]).push(v)}else{const q=restyle(v);if(q)out.push(q)}}tall.set(k,out)}return tall},tall=read(CITY.tall);
  const site=new Map(TOWERS.map(d=>[d.id,cladding(d.id)||(d.s===DONE_S?trackedMaterial(d):{k:GLASS,c:[.8,.8,.8],s:.6})]));for(const [id,L] of Object.entries(tagged)){const top=Math.max(...L.map(v=>v.h));tagged[id]=L.map(v=>({...v,...site.get(id),H:top}))}
  // Where a tracked project has no mapped shape yet, whatever is mapped there now is left out, so the new tower stands alone
  const grid=new Map();for(const d of TOWERS)if(!tagged[d.id]){const [x,z]=xz(d.at),k=Math.floor(x/100)+','+Math.floor(z/100);(grid.get(k)||grid.set(k,[]).get(k)).push([x,z])}
@@ -73,16 +77,19 @@ async function build(){
  const ctx=mats.ctx=facade({},'.13');w.context=new THREE.Group();scene.add(w.context);
  const solid=(L,to)=>{const m=new THREE.Mesh(extrude(L.flatMap(crown)),ctx);m.castShadow=m.receiveShadow=true;to.add(m);return m};
  // Downtown is on screen first; the other tall buildings follow in small steps so the page never freezes
- const order=[...tall].filter(q=>q[1].length).sort((a,b)=>{const f=q=>{const [i,j]=q[0].split(',').map(Number);return Math.hypot(i+.5,j+.5)};return f(a)-f(b)});
+ const nearest=(M,x,z)=>[...M].filter(q=>q[1].length).sort((a,b)=>{const f=q=>{const [i,j]=q[0].split(',').map(Number);return Math.hypot((i+.5)*TILE-x,(j+.5)*TILE-z)};return f(a)-f(b)}),order=nearest(tall,0,0);
  for(const [,L] of order.splice(0,4))solid(L.filter(clear),w.context);
- (async()=>{for(const [,L] of order){await rest();solid(L.filter(clear),w.context);w.wake?.()}})();
+ const raise=async L=>{for(const [,q] of L){await rest();solid(q.filter(clear),w.context);w.wake?.()}renderer.shadowMap.needsUpdate=true;w.wake?.()};
+ // The rest of the region follows, starting with whatever the visitor is looking at
+ const region=raise(order).then(()=>later[2]).then(async T=>{if(!T)return;await rest();return raise(nearest(read(T),w.target?.x||0,w.target?.z||0))});
+ w.whole=Promise.all([wooded,later[1],region]);
  // A house: four walls and a pitched roof. A box: four walls and a flat roof. One shape each, repeated.
  const unit=(tris,hip)=>{const g=new THREE.BufferGeometry(),pos=[],nor=[],A=new THREE.Vector3(),B=new THREE.Vector3(),C=new THREE.Vector3();for(const t of tris){A.set(...t[0]);B.set(...t[1]);C.set(...t[2]);const n=B.clone().sub(A).cross(C.clone().sub(A)).normalize();for(const q of t){pos.push(...q);nor.push(n.x,n.y,n.z)}}g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));g.setAttribute('color',new THREE.Float32BufferAttribute(new Float32Array(pos.length).fill(1),3));return g};
  const quad=(a,b,c,d)=>[[a,b,c],[a,c,d]],h=.5,walls=y=>[...quad([-h,0,h],[h,0,h],[h,y,h],[-h,y,h]),...quad([h,0,-h],[-h,0,-h],[-h,y,-h],[h,y,-h]),...quad([h,0,h],[h,0,-h],[h,y,-h],[h,y,h]),...quad([-h,0,-h],[-h,0,h],[-h,y,h],[-h,y,-h])];
  const E=.66,HOUSE=unit([...walls(E),[[h,E,h],[h,E,-h],[h,1,0]],[[-h,E,-h],[-h,E,h],[-h,1,0]],...quad([-h,E,h],[h,E,h],[h,1,0],[-h,1,0]),...quad([h,E,-h],[-h,E,-h],[-h,1,0],[h,1,0])]),BOX=unit([...walls(1),...quad([-h,1,h],[h,1,h],[h,1,-h],[-h,1,-h])]),TREE=new THREE.IcosahedronGeometry(1,0);
  const M=new THREE.Matrix4(),Q=new THREE.Quaternion(),UP=new THREE.Vector3(0,1,0),V=new THREE.Vector3(),Z=new THREE.Vector3(),kol=new THREE.Color();
  const many=(geo,L,to)=>{if(!L.length)return;const g=geo.clone(),s=new Float32Array(L.length*2),m=new THREE.InstancedMesh(g,ctx,L.length);L.forEach(([x,z,a,b,t,y],i)=>{const r=Math.abs(Math.sin(x*12.9898+z*78.233)*43758.5453)%1;s[i*2]=y>=13&&r>.5?SLAB+r*.9:a*b>1400&&y<13?GRID+r*.9:r*.95;s[i*2+1]=y;M.compose(V.set(x,0,z),Q.setFromAxisAngle(UP,-t*Math.PI/180),Z.set(a,y,b));m.setMatrixAt(i,M);const c=a*b>1400?material(y,a*b,x,z).c:HOUSES[Math.floor(r*9973)%HOUSES.length];m.setColorAt(i,kol.setRGB(...c))});g.setAttribute('aS',new THREE.InstancedBufferAttribute(s,2));m.castShadow=m.receiveShadow=true;m.computeBoundingSphere();to.add(m)};
- async function tile(k){const [i,j]=k.split(',').map(Number),ox=i*TILE,oz=j*TILE,t=await getJson(`3d/${i}_${j}.json`),G=new THREE.Group(),part=[...Array(4)].map(()=>({n:new THREE.Group(),h:[],b:[],p:[]})),of=(x,z)=>part[(x-ox>TILE/2?1:0)+(z-oz>TILE/2?2:0)];let X=0;const [bx,bz,bw,bl,ba,bh]=t.b;
+ async function tile(k){const [i,j]=k.split(',').map(Number),ox=i*TILE,oz=j*TILE,t=(await Promise.all([getJson(`3d/${i}_${j}.json`),wooded]))[0],G=new THREE.Group(),part=[...Array(4)].map(()=>({n:new THREE.Group(),h:[],b:[],p:[]})),of=(x,z)=>part[(x-ox>TILE/2?1:0)+(z-oz>TILE/2?2:0)];let X=0;const [bx,bz,bw,bl,ba,bh]=t.b;
   for(let n=0;n<bx.length;n++){X+=bx[n];const x=ox+X/2,z=oz+bz[n]/2;if(taken(x,z))continue;let a=bw[n]/2,b=bl[n]/2,r=ba[n];if(b>a){[a,b]=[b,a];r+=90}const y=bh[n]/2;of(x,z)[y<12&&a*b<330?'h':'b'].push([x,z,a,b,r,y])}
   for(const r of t.p){const v=vol(r,ox,oz);if(clear(v))of(...mid(v.p)).p.push(v)}await rest();
   for(const q of part){many(HOUSE,q.h,q.n);many(BOX,q.b,q.n);if(q.p.length)solid(q.p,q.n);q.c=new THREE.Vector3(ox+(part.indexOf(q)%2?.75:.25)*TILE,0,oz+(part.indexOf(q)>1?.75:.25)*TILE);G.add(q.n);await rest()}
