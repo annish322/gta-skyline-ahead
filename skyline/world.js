@@ -32,13 +32,13 @@ async function build(){
  if(!renderer){renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});canvasGuard(renderer.domElement);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=false;renderer.toneMapping=THREE.ACESFilmicToneMapping}
  // Only what the first view needs is waited for. Parks, small streets and tall buildings outside downtown are fetched next and added as they arrive
  const soon=(f,n=4)=>f().catch(e=>n?new Promise(r=>setTimeout(r,4000)).then(()=>soon(f,n-1)):(console.warn('Part of the city did not load',e),null)),later=[soon(parks),soon(geoLanes),soon(()=>getJson('3d/far.json'))];
- U.map.value=new THREE.TextureLoader().load('3d/ground.png',()=>w.wake?.());U.map.value.anisotropy=8;
+ let W;U.map.value=new THREE.TextureLoader().load('3d/ground.png',()=>W?.wake?.());U.map.value.anisotropy=8;
  step(.55,'Laying out streets and parks…');await rest();
  const mats={},mat=(k,o={})=>mats[k]=new THREE.MeshLambertMaterial(o),scene=new THREE.Scene();scene.background=new THREE.Color();scene.fog=new THREE.Fog(0,3000,14000);
  const dg=new THREE.SphereGeometry(SKYR,16,160);dg.setAttribute('color',new THREE.Float32BufferAttribute(new Float32Array(dg.attributes.position.count*3),3));
  const dome=new THREE.Mesh(dg,skyMat());dome.renderOrder=-100;dome.frustumCulled=false;scene.add(dome);
  const hemi=new THREE.HemisphereLight(),sun=new THREE.DirectionalLight();sun.castShadow=true;Object.assign(sun.shadow.camera,{left:-2700,right:2700,top:2500,bottom:-2500,near:100,far:7000});const SM=innerWidth<900?2048:4096;sun.shadow.mapSize.set(SM,SM);sun.shadow.bias=-.0006;sun.shadow.normalBias=1.5;scene.add(hemi,sun,sun.target);
- const w={scene,mats,dome,hemi,sun,at:[0,0],tiles:new Map(),busy:0,index:new Set(CITY.tiles),wake:null,
+ const w=W={scene,mats,dome,hemi,sun,at:[0,0],tiles:new Map(),busy:0,index:new Set(CITY.tiles),wake:null,
   aim(){const [x,z]=w.at,s=w.sunAt||LIGHT.day.at;sun.target.position.set(x,0,z);sun.position.set(x+s[0],s[1],z+s[2]);sun.target.updateMatrixWorld();renderer.shadowMap.needsUpdate=true}};
  /* Ground is painted in a fixed order without depth, so nothing flickers however far away it is seen from */
  const paint=(m,o)=>{m.renderOrder=o;for(const k of [m.material].flat()){k.depthTest=false;k.depthWrite=false}m.receiveShadow=true;m.frustumCulled=o>-90&&m.frustumCulled;scene.add(m);return m};

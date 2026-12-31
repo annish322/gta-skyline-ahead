@@ -494,3 +494,5 @@ main details[open]>:not(summary){animation:fade .3s}
 .sub+.wbh{margin-top:24px}.grid0 :is(th,td){padding-right:9px}
 .grid0{position:relative}@media(max-width:700px){#ex>div{left:auto;right:0}}
 @media(max-width:700px){.g-key{bottom:268px}.g-key small{display:none}.rhead .holder{min-height:0}}
+/* Between phones and wide screens the year bar needs the width, so the legend sits above it */
+@media(min-width:701px) and (max-width:1340px){.g-key{left:auto;right:122px;bottom:calc(50px + max(154px,var(--dock,154px)))}}
