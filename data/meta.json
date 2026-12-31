@@ -1,0 +1,68 @@
+{
+ "asOf": "2026-12-30",
+ "run": "2026-12-31T04:18:08.508Z",
+ "since": "2015-01-01",
+ "counts": {
+  "Ya": 124,
+  "B": 1049,
+  "Ye": 101,
+  "Yg": 106,
+  "Yk": 137,
+  "Ym": 358,
+  "Yn": 103,
+  "O": 473,
+  "Yr": 345,
+  "T": 2381,
+  "Ta": 83,
+  "Yv": 513,
+  "Yw": 153
+ },
+ "applications": 11705,
+ "sources": {
+  "pipeline": {
+   "published": "2026-12-24",
+   "fetched": "2026-12-30",
+   "newest": "2026-09-23"
+  },
+  "torontoApps": {
+   "published": "2026-12-30",
+   "fetched": "2026-12-30",
+   "newest": "2026-12-02"
+  },
+  "brampton": {
+   "published": "2026-12-29",
+   "fetched": "2026-12-30",
+   "newest": "2026-12-14"
+  },
+  "oakville": {
+   "published": "2026-12-30",
+   "fetched": "2026-12-30",
+   "newest": "2026-12-13"
+  },
+  "york": {
+   "fetched": "2026-12-30",
+   "newest": "2026-10-25"
+  },
+  "torontoPermits": {
+   "published": "2026-12-30",
+   "fetched": "2026-12-30",
+   "newest": null
+  },
+  "torontoAreas": {
+   "published": "2026-12-17",
+   "fetched": "2026-12-30",
+   "newest": null
+  }
+ },
+ "links": {
+  "hand": 91,
+  "address": 0
+ },
+ "issues": {
+  "noPosition": 35,
+  "mergedApplications": 1221,
+  "duplicates": 0,
+  "contradictions": 13
+ },
+ "previous": "2026-12-24"
+}

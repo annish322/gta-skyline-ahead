@@ -16,12 +16,18 @@ export const SRC={T:['City of Toronto','Toronto','Development Pipeline, City of 
  Yv:['York Region','Vaughan','Active development applications, York Region','https://ww8.yorkmaps.ca/arcgis/rest/services/OpenData/DevelopmentApplicationStatusAndTeams/MapServer/0'],
  Yr:['York Region','Richmond Hill','Active development applications, York Region','https://ww8.yorkmaps.ca/arcgis/rest/services/OpenData/DevelopmentApplicationStatusAndTeams/MapServer/0'],
  B:['City of Brampton','Brampton','Planning applications, City of Brampton','https://services3.arcgis.com/rl7ACuZkiFsmDA2g/arcgis/rest/services/Planning_Land_Use_Development/FeatureServer'],
+ Ta:['City of Toronto','Toronto','Development Applications, City of Toronto Open Data','https://open.toronto.ca/dataset/development-applications/'],
  O:['Town of Oakville','Oakville','Planning and development applications, Town of Oakville','https://services5.arcgis.com/QJebCdoMf4PF8fJP/arcgis/rest/services/Planning_and_Development_Applications/FeatureServer/0']};
 export const USE={R:'Residential',M:'Mixed-use',C:'Commercial',I:'Institutional',X:'Not classified'};
 export const OS={P:'Under review',A:'Approved or building',F:'Built'};
 export const AIC=u=>u?.[0]==='~'?'https://app.toronto.ca/AIC/index.do?folderRsn='+u.slice(1):u||'';
-// Municipal planning files. {rows,byKey,totals,years,files,asOf}
-export const official=()=>of??=json('official.json').then(J=>{const rows=J.rows.filter(r=>!/Refused|Incomplete/.test(r[8]||'')).map(([src,no,a,la,lo,date,k,s,raw,u,nr,d,url])=>({src,no,a,at:[la,lo],date,k,s,raw,u,nr,d,url:AIC(url),c:SRC[src][1],id:src+'~'+no}));return {...J,rows,byKey:new Map(rows.map(r=>[r.id,r]))}}).catch(e=>{of=null;throw e});
+// Municipal planning files for the maps and area pages: {rows,byKey,totals,years,files,asOf}. A view of the project records in records.js,
+// limited to the six municipalities those pages describe, and to files that are open or built.
+const STD={PR:'P',SU:'P',RV:'P',RC:'P',AP:'A',CO:'A',FI:'F'};
+export const official=()=>of??=Promise.all([import('./records.js').then(m=>m.records()),import('./records.js').then(m=>m.applications())]).then(([R,X])=>{const rows=R.M.filter(m=>SRC[m.src]&&STD[m.std]&&m.at).map(m=>({src:m.src,no:m.no,a:m.a,at:m.at,date:m.latest&&m.src!=='T'?m.latest:m.date,k:m.k,s:STD[m.std],raw:m.raw,u:m.u,nr:m.nr,d:m.d,url:AIC(m.url),c:m.c,id:m.id}));
+ const T=R.M.filter(m=>m.src==='T'),totals={},years={};for(const s of 'APF'){const L=T.filter(m=>STD[m.std]===s);totals[s]=[L.length,...['u','res','nr'].map(k=>sum(L,m=>m[k]))]}for(const m of T){const y=(m.date||'').slice(0,4);if(y>='2015'){const e=years[y]??=[0,0];e[0]++;e[1]+=m.u||0}}
+ const files={};for(const [t,p] of R.tower)if(p.m)files[t]={id:p.id,f:(X[p.id]||[]).map(([no,type,date,raw,,,url])=>[date,type,no,raw,url]),p:p.src==='T'?[p.m.raw,p.m.u||0,p.m.nr||0,p.m.res||0,p.m.no]:null};
+ return {asOf:R.asOf,rows,totals,years,files,byKey:new Map(rows.map(r=>[r.id,r]))}}).catch(e=>{of=null;throw e});
 export const useOf=d=>({Residential:'R','Mixed-use':'M',Office:'C',Hotel:'C'})[d.group]||'X';
 
 /* ---------- How firm a statement is ---------- */
@@ -72,4 +78,5 @@ export function wireNav(push){const B=$$('.pnav [data-to]');B.forEach(b=>b.addEv
 const street=a=>(a||'').split(/ (?:at|and|&) |,/)[0].replace(/^[\d–\-+&A-Z ]*\d[A-Z]?(?: to \d+)? /,'').trim();
 export function clusters(L,r=.6,min=3){let R=L.map(d=>({d,n:L.filter(e=>km(d.at,e.at)<=r).length})),o=[];for(;;){R=R.map(x=>({...x,n:R.filter(y=>km(x.d.at,y.d.at)<=r).length})).sort((a,b)=>b.n-a.n);if(!R.length||R[0].n<min)return o;const c=R[0].d.at,G=R.filter(x=>km(c,x.d.at)<=r).map(x=>x.d),S={};for(const d of G){const s=street(d.a);if(/street|avenue|road|drive|boulevard|highway|quay|parkway/i.test(s))S[s]=(S[s]||0)+1}const top=Object.entries(S).sort((a,b)=>b[1]-a[1])[0],big=[...G].sort((a,b)=>(b.h||0)-(a.h||0)||b.f-a.f)[0];
   o.push({at:[sum(G,d=>d.at[0])/G.length,sum(G,d=>d.at[1])/G.length],L:G,big,homes:sum(G,d=>d.homes),n:top&&top[1]>1?top[0]:'Around '+big.n});R=R.filter(x=>!G.includes(x.d))}}
-export const EXPLORE=[['map','Map'],['skyline','3D model'],['before-after','Before and after']],INSIGHTS=[['analytics','Insights'],['impact','Community impact'],['data','Data explorer']];
+// The pages under each main section
+export const EXPLORE=[['map','Map'],['skyline','3D model'],['timeline','Timeline'],['before-after','Before and after']],PROJECTS=[['developments','Tracked towers'],['data','All records'],['compare-projects','Compare projects']],AREAS=[['neighbourhoods','Areas'],['compare-areas','Compare areas'],['impact','Community impact']],INSIGHTS=[['analytics','Development analytics'],['insights','Tracked towers']],REPORTS=[['report','Create a report'],['reports','Place reports and studies']],DATA=[['data','Data explorer'],['updates','Change log'],['methodology','Methodology and sources']],WORK=[['workspace','Saved items'],['industry','For industry']];

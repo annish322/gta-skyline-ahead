@@ -48,7 +48,7 @@ Edit `INFRA` in `infra.js`. Every entry needs a status, an official link (`u`) a
 
 ## Municipal planning files
 
-`official.json` is a snapshot from December 24, 2026. Replace it, `density.json` and the dates that mention it together, or the counts and dates will disagree.
+Never edit `data/` by hand. Run `node ingest/run.mjs`, then `node ingest/test.mjs`, and read `data/changes.json` before publishing. New status wording goes in `status.js`; to match a tower to its municipal file, add it to `ingest/links.json`.
 
 ## Add a sponsored panel
 
@@ -57,5 +57,5 @@ The Sponsor page produces an entry. Paste it into `SPONSORS` in `sponsors.js`. I
 ## Before publishing
 
 1. Run `node check.js`. It lists any missing source, unknown neighbourhood or odd figure. Then run `node skyline/test.mjs`, which checks the year and filter rules in the 3D view.
-2. Update the "checked" date: `VERIFIED` in `core.js`, `TODAY` in `pro.js`, and the dates in `app.js`.
+2. Update the "checked" date: `VERIFIED` in `core.js`. The ingest sets the municipal load date itself.
 3. If the figures changed a lot, open Reports, save each kind and the samples as PDF again and replace the files in `reports/`.

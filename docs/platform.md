@@ -1,0 +1,63 @@
+# Platform notes
+
+What was found in the audit, how the records work, what is finished, and what would need a server. Written December 30, 2026.
+
+## Audit and plan
+
+**Kept.** The 3D skyline, street map, 298 tracked towers and their pages, timeline, community impact, before and after, tower comparison, standing reports, the hash addresses, and the no-build static setup.
+
+**Improved.** Municipal files were one flat list in `official.json`, with a status squeezed into three letters. Each page worked out its own totals. Load dates were typed into a dozen files. Nothing recorded what changed.
+
+**New.** One set of project records, a source registry, a status mapping, an ingest with change detection, and pages that all read from them.
+
+## How data flows
+
+```
+municipal open data
+  -> ingest/run.mjs     fetch, normalise, join by site, match towers, compare with the last load
+  -> data/*.json        records, applications, changes, areas, meta, snapshots
+  -> records.js         one record per project, shared by every page
+  -> dossier.js         one computed summary per place
+  -> pages, PDF (pdf.js), Excel / CSV / GeoJSON (exports.js)
+```
+
+| File | Holds |
+| --- | --- |
+| `data/records.json` | One row per site. `fields` names the columns |
+| `data/applications.json` | Every application behind each record |
+| `data/changes.json` | Differences between loads |
+| `data/snapshots/` | The compared fields from each load |
+| `data/meta.json`, `data/asof.js` | Load dates and counts |
+| `data/areas.json` | Census facts, schools, libraries and child care for Toronto |
+| `status.js` | The nine stages, and the rule for each municipal wording |
+| `sources.js` | Every dataset: provider, licence, credit line, limits. Also sources checked and not loaded |
+| `ingest/links.json` | Towers matched to municipal files by hand |
+
+**A place** is one string, used in every address and tool: `gta`, `city:Vaughan`, `nb:Annex`, `hood:sc`, `line:ontario`, `near:43.70,-79.39,1,Label` or `ids:A,B`.
+
+**IDs** come from the municipality and its first file number, for example `VAU-19T-20V001`. Older `#/record/T~...` links still open. The exception is 136 minor files that are now left out on purpose; the Methodology page lists the kinds.
+
+## Refreshing
+
+`node ingest/run.mjs` loads everything and stops without writing if a feed fails. Then run the three checks. `.github/workflows/refresh-data.yml` does the same each Monday and opens a pull request. It has not run yet: it starts only when it is on the default branch, and the repository must allow Actions to create pull requests.
+
+## What needs a server
+
+The site is static and public, so none of this exists and none of it is advertised as available.
+
+| Feature | Needs |
+| --- | --- |
+| Accounts, shared lists, sync between devices | Sign-in service, private database |
+| Alerts by email | Sign-in, stored lists, a daily job, a mail service |
+| Paid plans | Sign-in, a payment provider, access checks on a server. A payment link alone cannot lock a page |
+| An API | A server that checks keys and limits use |
+| Private client data | Private storage with access rules |
+
+Possible tiers, not offered: **Free** (what is public now), **Professional** (saved work on any device, alerts, branded reports), **Organization** (shared workspaces, API, custom coverage).
+
+## Risks
+
+- A municipality can rename a field or a status. Unknown wording becomes "Not classified" and is never guessed; a missing feed stops the load.
+- Homes and floor area are published only by Toronto and Oakville, so totals elsewhere are blank.
+- Applications are joined by address. A site filed under two very different addresses stays as two records.
+- Saved items live in one browser and are lost if its storage is cleared.
