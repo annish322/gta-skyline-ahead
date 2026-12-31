@@ -18,6 +18,9 @@ Live site: https://annish322.github.io/gta-skyline-ahead/
 | `places.js`, `transit.js`, `impact.js`, `compare.js`, `record.js` | Neighbourhood profiles, transit pages, community impact, before and after, municipal file pages |
 | `timeline.js`, `insights.js` | Activity list on the timeline; official charts on the analytics page |
 | `areas.js` | Side-by-side comparison of districts and municipalities |
+| `city.js` | One page for each municipality |
+| `area.js` | Combined impact of everything planned in an area, on the community impact page |
+| `watch.js` | The watchlist, kept in the visitor's browser |
 | `studies.js` | Four standing reports: GTA overview, Toronto high-rises, transit-oriented development, municipal comparison |
 | `intel.js`, `readers.js` | Neighbourhood intelligence reports, written for six kinds of reader |
 | `infra.js` | Transit, hospital, park and road projects, each with its source |
@@ -57,6 +60,8 @@ The reports, data downloads and industry views all work and are free. Two things
 2. **Somewhere private to keep paid content.** This site and its repository are public, so anything in them can be copied, whatever the page says. Sell what is *not* here: custom reports, scheduled updates and wider datasets, delivered by email. A login needs a separate service.
 
 Until `email` is set in `config.js`, enquiries open as public GitHub issues.
+
+**Project inquiries** are the exception, because they carry a visitor's name and contact details. "Inquire about this project" in the 3D skyline sends only to `inquiries` in `config.js` (a form service address or an email), or to `email`. With neither set, the button does not appear on the live site; a local preview shows it but sends nothing. Visitors choose whether their details may be passed to an agent or developer, and each inquiry says `Yes` or `No`: respect it.
 
 ## Credits
 

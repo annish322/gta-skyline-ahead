@@ -440,3 +440,24 @@ main details[open]>:not(summary){animation:fade .3s}
 /* The header gains a shadow once the page scrolls under it */
 @supports(animation-timeline:scroll()){.top{animation:lifted linear both;animation-timeline:scroll();animation-range:0 120px}@keyframes lifted{to{box-shadow:0 10px 30px -14px #0b1424b3}}}
 }
+/* Project inquiry */
+.pick .btns:has(.iq){flex-wrap:wrap}.pick .btns .iq{flex:1 1 100%}
+#inq{width:min(540px,calc(100vw - 24px));max-height:calc(100dvh - 24px);margin:auto;padding:0;border:0;border-radius:18px;background:var(--panel);color:var(--ink);box-shadow:0 40px 120px -20px #000a;overflow-y:auto}#inq::backdrop{background:#0b1424b8}
+#inq form{position:relative;display:grid;gap:14px;padding:24px}#inq h2{font-size:25px;line-height:1.2;margin:0;padding-right:44px;outline:0}#inq p{margin:0;font-size:15px;line-height:1.45}#inq .soft,#inq small{color:var(--soft)}#inq small{font-size:14px;font-weight:400}
+#inq .x{position:absolute;right:12px;top:14px;width:44px;height:44px;border:0;background:none;font-size:24px;color:var(--soft)}
+#inq label:not(.iqc){display:block;font-size:15px;font-weight:560}#inq :is(input:not([type=checkbox]),select,textarea){display:block;width:100%;margin-top:5px;font-size:16px}#inq textarea{padding:10px 12px;border:1px solid var(--edge);border-radius:var(--rs);background:var(--panel);color:var(--ink);font-family:inherit;line-height:1.4;resize:vertical}
+#inq .iq2{display:grid;grid-template-columns:1fr 1fr;gap:12px}#inq .iqc{display:grid;grid-template-columns:22px 1fr;gap:10px;font-size:15px;line-height:1.4;cursor:pointer}#inq .iqc input{width:20px;height:20px;margin:1px 0 0}#inq .iqc small{display:block;margin-top:3px}
+#inq .iqt{position:absolute!important;left:-9999px;width:1px!important}#inq .iqw{padding:10px 12px;border-left:3px solid var(--C);background:var(--bg)}#inq .iqs:empty{display:none}#inq .iqs{font-weight:560}#inq .iqs.bad{color:#b3261e}
+@media(max-width:480px){#inq form{padding:20px 16px}#inq .iq2{grid-template-columns:1fr}}
+/* Watchlist, municipality links and combined impact */
+[data-wc]{display:inline-block;min-width:20px;padding:1px 6px;border-radius:99px;background:var(--accent);color:var(--on);font-size:12.5px;text-align:center}[data-wc][hidden]{display:none}
+.wsv[aria-pressed=true]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 16%,transparent)}
+.wl{list-style:none;margin:18px 0 0;padding:0}.wl>li{display:flex;justify-content:space-between;align-items:start;gap:16px;padding:16px 0;border-top:1px solid var(--line)}.wl h3{font-size:20px}.wl p{margin-top:4px;color:var(--soft);line-height:1.45}.wch{margin:10px 0 0;padding:10px 14px;border-left:3px solid var(--C);background:var(--bg);list-style:none;line-height:1.5}
+.cityl{line-height:1.9}.cityl a{margin-right:12px;white-space:nowrap}
+.ivs{margin-bottom:18px}.arn{display:flex;flex-wrap:wrap;gap:14px 34px;margin:20px 0 8px}.arn .num{display:block;font-size:clamp(40px,4.4vw,60px)}.arn span:last-child{color:var(--soft)}
+.arc{margin:28px 0;padding:20px 22px;border-radius:14px;background:var(--bg)}.arc h3{font-size:22px}.arr{display:grid;grid-template-columns:1fr 1fr;gap:18px 34px;margin:16px 0}.arr label{font-weight:560;font-size:15.5px}.arr output{float:right;font-weight:600}.arr input{width:100%;min-height:32px;accent-color:var(--accent)}.arx{font-size:19px;line-height:1.45}.arx b{font-size:26px}
+@media(max-width:640px){.arr{grid-template-columns:minmax(0,1fr)}}
+/* Heatmap key and the build-your-own list */
+.xh{position:absolute;z-index:4;right:64px;bottom:22px;width:min(270px,calc(100vw - 90px));padding:12px 14px;border-radius:12px;background:#fffffff2;font-size:13.5px;line-height:1.4}.xh ul{list-style:none;margin:8px 0;padding:0}.xh li{display:flex;align-items:center;gap:8px}.xh i{width:18px;height:12px;border-radius:2px}.xh small{color:var(--soft)}.has .xh,.xh[hidden]{display:none}
+.g-side .mine label{display:flex;gap:10px;align-items:start;padding:8px 4px;cursor:pointer}.g-side .mine input,.g-side .base input{flex:none;width:18px;height:18px;margin:3px 0 0;accent-color:#6ea6ff}.g-side .mine small{display:block;color:var(--soft);font-size:13.5px}#msum{color:var(--ink)!important;font-weight:560}.g-side .mine+.base{display:flex;gap:10px;align-items:center;margin:12px 0}
+@media(max-width:760px){.xh{bottom:100px;width:230px;padding:10px 12px;font-size:13px}.xh ul{margin:5px 0}}

@@ -30,6 +30,7 @@ export const areaPic=(h,eager)=>h.p?`<span class="shot">${img(h.p,(HOODCAP[h.id]
 export const hoodCard=h=>{const L=TOWERS.filter(d=>d.hood===h.id),U=L.filter(upcoming).sort((a,b)=>ORDER.indexOf(a.s)-ORDER.indexOf(b.s)||tall(a,b)),homes=sum(U,d=>d.homes),V=(U.length?U:[...L].sort(tall)).slice(0,3);return `<li class="hc"><a class="hcp" href="#/neighbourhood/${h.id}" tabindex="-1" aria-hidden="true">${areaPic(h)}</a><div class="hcb"><h3><a href="#/neighbourhood/${h.id}">${h.n}</a></h3><p class="place">${h.n.includes(h.c)?'':h.c+'. '}${U.length?plural(U.length,'project')+' on the way':'No upcoming project tracked'}${homes?', '+num(homes)+' homes':''}</p><ul>${V.map(d=>`<li><a href="#/tower/${d.id}"><i class="st ${KEY[d.s]}"></i>${d.n}</a><span>${d.f} storeys</span></li>`).join('')}</ul></div></li>`};
 export const hoodCards=ids=>`<ul class="hoods">${ids.map(hood).map(hoodCard).join('')}</ul>`;
 export const cards=(L,c='')=>`<ul class="grid ${c}">${L.map(card).join('')}</ul>`;
+export const slug=c=>c.toLowerCase().replace(/ /g,'-');
 export const km=(a,b)=>{const x=(a[1]-b[1])*Math.cos(a[0]*Math.PI/180)*111.32,y=(a[0]-b[0])*110.95;return Math.hypot(x,y)};
 export const far=k=>k<1?Math.max(50,Math.round(k*20)*50)+' m':k.toFixed(1).replace('.0','')+' km';
 export const num=n=>n==null?'':Math.round(n).toLocaleString('en-CA');
