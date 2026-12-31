@@ -33,8 +33,8 @@ Live site: https://annish322.github.io/gta-skyline-ahead/
 | `explorer.js` | 3D skyline (three.js), loaded only when opened: camera, controls and what is switched on |
 | `skyline/` | The rest of the 3D skyline. `world.js` builds the model, `look.js` its materials and light, `shape.js` and `landmarks.js` the buildings, `years.js` the year and filter rules, `ui.js` and `panel.js` the controls and project panel, `context.js` neighbourhoods and parks. `node skyline/test.mjs` checks the year rules |
 | `check.js` | Data self-check: `node check.js` |
-| `geo.json` | Streets and shoreline |
-| `3d/` | The 3D city: `tall.json` (every building 16 m and up, loaded at once), one file per 4 km square for the rest, `ground.png` (how built-up the land is) |
+| `geo.json`, `lanes.json` | Main streets and shoreline; small streets |
+| `3d/` | The 3D city: `core.json` (tall buildings downtown and every tracked project, loaded first), `far.json` (all other buildings 16 m and up, loaded after), one file per 4 km square for the rest, `ground.png` (how built-up the land is) |
 | `city3d.json`, `city/`, `tools/` | Detailed downtown shapes and outlines matched to tracked towers, and the scripts that merge them with Overture Maps buildings and the City of Toronto's 3D Massing heights into `3d/`. `tools/cityheights.mjs` holds the rules for when a City height is used. Not loaded by the site |
 | `img/m/`, `img/s/` | 3D preview pictures, and smaller copies of the photos for cards and phones. Redraw them with `tools/stills.html` and `tools/photos.html` after changing the model, adding a project or adding a photo; `tools/stills.mjs` explains how |
 | `reports/` | PDF copies of the standing reports and sample neighbourhood reports |

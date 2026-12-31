@@ -9,7 +9,7 @@ import {upcoming} from './core.js';
 import {getWorld,renderer,TINT,KEY,xz} from './skyline/world.js';
 import {setLight,U,SKYR} from './skyline/look.js';
 import {TODAY,lookAt} from './skyline/years.js';
-const w=await getWorld(),{scene,camera,items}=w,T=w.target,nap=ms=>new Promise(r=>setTimeout(r,ms)),say=t=>document.querySelector('#p').textContent=t;
+const w=await getWorld();await w.whole;const {scene,camera,items}=w,T=w.target,nap=ms=>new Promise(r=>setTimeout(r,ms)),say=t=>document.querySelector('#p').textContent=t;
 setLight(w,renderer,'day');w.dots.visible=false;for(const i of items)if(i.d.s!==DONE_S)i.ghost.opacity=!i.d.h?.9:i.d.s===BUILD_S?.68:.46;// a site with no published height is only a flat outline, so it is coloured strongly
 for(const l of w.lines)l.mesh.forEach(m=>m.visible=false);for(const h of w.halts)h.on=false;w.stops();
 const show=(i,v)=>{i.mesh.visible=!!v;if(i.edge)i.edge.visible=v==='ghost';if(i.rig)i.rig.visible=v==='ghost';i.mesh.material=v==='ghost'?i.ghost:i.solid;i.mesh.renderOrder=v==='ghost'?2:0};

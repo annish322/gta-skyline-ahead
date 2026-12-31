@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import {TOWERS,DONE_S,BUILD_S} from './data.js';
 import {DISTRICTS,districtOf} from './districts.js';
-import {geoData,FARSHORE} from './map.js';
+import {geoMain,FARSHORE} from './map.js';
 import {transit,official} from './kit.js';
 import {picks,num} from './core.js';
 import {renderer,getWorld,TINT,KEY,xz,geoAt,EDGE} from './skyline/world.js';
@@ -137,7 +137,7 @@ function run(w,el,o){const {scene,camera,items}=w,canvas=renderer.domElement,sti
  function overlay(){const W=el.clientWidth,H=el.clientHeight,used=blocks(),cp=camera.position,far=dist();for(const t of [...own,...tags]){const d=Math.hypot(t.p[0]-cp.x,t.p[2]-cp.z,cp.y);if(!t.text||!t.see(d,far)){hide(t);continue}v3.set(...t.p).project(camera);const x=(v3.x+1)/2*W,y=(1-v3.y)/2*H,r=[x-t.w/2,y-34,x+t.w/2,y];
    if(v3.z>=1||r[0]<4||r[2]>W-4||r[1]<4||r[3]>H-20||used.some(q=>r[0]<q[2]&&r[2]>q[0]&&r[1]<q[3]&&r[3]>q[1])){hide(t);continue}used.push(r);const css=`transform:translate(${Math.round(x-t.w/2)}px,${Math.round(y-34)}px);width:${Math.round(t.w)}px`;if(css!==t.css){t.css=css;t.b.style.cssText=css}}
   if(!full)return;const yaw=walk?walk.yaw:Math.atan2(cp.x-T.x,cp.z-T.z),c=$('.cp svg'),deg=Math.round(yaw*180/Math.PI);if(c.dataset.a!=deg){c.dataset.a=deg;c.style.transform=`rotate(${deg}deg)`}const up=!walk&&cp.y-T.y>dist()*.97,fb=$('.fl');if(fb.dataset.up!==String(up)){fb.dataset.up=up;fb.textContent=up?'3D':'2D';fb.setAttribute('aria-label',up?'Tilted view':'View from above')}mini(yaw)}
- let mk='';const mc=$('.g-mini canvas'),MW=212,MH=Math.round(212*(EDGE.z1-EDGE.z0)/(EDGE.x1-EDGE.x0));let bg=null;if(mc){mc.width=MW*2;mc.height=MH*2;geoData().then(g=>{bg=overview(g,MW,MH);mk='';ask()})}
+ let mk='';const mc=$('.g-mini canvas'),MW=212,MH=Math.round(212*(EDGE.z1-EDGE.z0)/(EDGE.x1-EDGE.x0));let bg=null;if(mc){mc.width=MW*2;mc.height=MH*2;geoMain().then(g=>{bg=overview(g,MW,MH);mk='';ask()})}
  function mini(yaw){if(!bg)return;const X=(T.x-EDGE.x0)/(EDGE.x1-EDGE.x0)*MW,Y=(T.z-EDGE.z0)/(EDGE.z1-EDGE.z0)*MH,r=clamp(dist()/900,13,60),k=[X.toFixed(1),Y.toFixed(1),yaw.toFixed(2),r.toFixed(0)].join();if(k===mk)return;mk=k;const g=mc.getContext('2d');g.setTransform(2,0,0,2,0,0);g.drawImage(bg,0,0,MW,MH);const a=-yaw-Math.PI/2;g.fillStyle='#6ea8ff55';g.beginPath();g.moveTo(X,Y);g.arc(X,Y,r,a-.45,a+.45);g.fill();g.fillStyle='#fff';g.strokeStyle='#0b1424';g.lineWidth=2;g.beginPath();g.arc(X,Y,4.5,0,7);g.fill();g.stroke()}
 
  /* What is shown */
