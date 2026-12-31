@@ -1,13 +1,18 @@
 // Explore: a full-screen map. Selecting anything opens a panel that also shows what surrounds it.
 import {TOWERS,STATIONS,KIND,byId,DONE_S,BUILD_S,OK_S,PLAN_S} from './data.js';
-import {$,$$,main,esc,KEY,hood,upcoming,metres,size,status,place,km,far,num,sum,plural,tall,glyph,CATS,catOf,source,yearBasis,NV,VERIFIED,cmpBtn,shot} from './core.js';
+import {$,$$,main,esc,KEY,hood,upcoming,metres,size,status,place,km,far,num,sum,plural,tall,glyph,CATS,catOf,source,yearBasis,NV,VERIFIED,cmpBtn,shot,CITIES,slug} from './core.js';
 import {INFRA,IK,infraById,LINES,byLine} from './infra.js';
 import {official,transit,nearLines,OS,USE,SRC} from './kit.js';
 import {finder} from './find.js';
 import * as X from './filters.js';
-const {F}=X,LAYS=[['transit','Transit lines and stations'],['sites','Hospitals, parks and major sites'],['files','Municipal planning files'],['parks','Green space']],RAD=[.5,1,2,5];
+const {F}=X,LAYS=[['transit','Transit lines and stations'],['sites','Hospitals, parks and major sites'],['files','Municipal planning files'],['parks','Green space'],['heat','Heatmap of homes planned']],RAD=[.5,1,2,5];
 const day=s=>s?new Date(s+'T12:00').toLocaleDateString('en-CA',{year:'numeric',month:'short',day:'numeric'}):'';
 const row=(a,b)=>`<div><dt>${a}</dt><dd>${b||NV}</dd></div>`;
+// Homes planned in each square kilometre. One source per municipality, because a tracked project usually has a municipal file too.
+const HEAT=[[1,'#fbd9c0','Under 250'],[250,'#f5a582','250 to 1,000'],[1000,'#e0654f','1,000 to 3,000'],[3000,'#b8324f','3,000 to 6,000'],[6000,'#741a4f','Over 6,000']],COUNTED=['Toronto','Oakville'];
+export function heatCells(O){const g=new Map(),dy=1/110.95,dx=1/80.4,add=(at,u)=>{const k=Math.floor(at[0]/dy)+','+Math.floor(at[1]/dx);g.set(k,(g.get(k)||0)+u)};
+ for(const r of O.rows)if(r.s!=='F'&&r.u&&COUNTED.includes(r.c))add(r.at,r.u);for(const d of TOWERS)if(upcoming(d)&&d.homes&&!COUNTED.includes(d.c))add(d.at,d.homes);
+ return [...g].map(([k,u])=>{const [i,j]=k.split(',').map(Number);return {b:[[i*dy,j*dx],[(i+1)*dy,(j+1)*dx]],u,c:HEAT.findLast(h=>u>=h[0])[1]}})}
 /* Everything around a point, from the lists already on the page */
 export function around(at,r,self,T){const L=TOWERS.filter(d=>d!==self).map(d=>[km(at,d.at),d]).filter(x=>x[0]<=r).sort((a,b)=>a[0]-b[0]);
  const S=STATIONS.map(s=>({n:s[0],k:KIND[s[1]],at:[s[2],s[3]],km:km(at,[s[2],s[3]])})).sort((a,b)=>a.km-b.km).filter((s,i,A)=>A.findIndex(t=>t.n===s.n)===i),open=S.filter(s=>s.km<=r).slice(0,4);
@@ -27,6 +32,7 @@ export function explore(_,qs,ctx){const p=X.readUrl(qs),wide=innerWidth>900;
 <div class="xc"><p id="count" role="status"></p><button class="btn go sm" id="done">Show the map</button></div></aside>
 <div class="xv"><button data-go="gta">Whole GTA</button><button data-go="dt">Downtown</button><button id="me">My location</button><a id="to3d" href="#/skyline">3D view</a></div>
 <div class="xk"><span class="st C">Under construction</span><span class="st A">Approved</span><span class="st P">Proposed</span><span class="st F">Completed</span><span id="mapstate" role="status">Loading streets…</span></div>
+<div class="xh" id="heatkey" hidden></div>
 <div class="xnone" id="none" hidden><b>No project fits these filters</b><button class="btn sm" data-clear>Clear filters</button></div>
 <aside class="xd" id="card" aria-live="polite" aria-label="Selected place" hidden></aside></div>`;
  const xp=$('.xp'),el=$('#card'),sig={signal:ctx.signal},list=()=>X.filtered();
@@ -46,7 +52,7 @@ export function explore(_,qs,ctx){const p=X.readUrl(qs),wide=innerWidth>900;
 ${A.L.length?`<h4>Nearby developments</h4><ul>${V.map(([k,d])=>`<li><button class="lk0" data-open="${d.id}">${d.n}</button>${D(k)}<small>${status(d)} ${d.f} storeys</small></li>`).join('')}</ul>${A.L.length>5?`<button class="link" data-all>${all?'Show fewer':`Show all ${A.L.length}`}</button>`:''}`:''}
 ${A.sites.length?`<h4>Major sites</h4><ul>${A.sites.map(i=>`<li><button class="lk0" data-site="${i.id}">${i.n}</button>${D(km(i.at,at))}<small>${i.mode}, ${i.s.toLowerCase()}</small></li>`).join('')}</ul>`:''}
 ${N.length?`<h4>Planning files</h4><p>${plural(N.length,'open municipal file')}${nh?`, with ${num(nh)} homes where counted`:''}. ${lay.has('files')?'':'<button class="link" data-files>Show them on the map</button>'}</p>`:''}
-<a class="btn sm" href="#/reports?scope=${encodeURIComponent(`near:${at.map(v=>v.toFixed(5))},${Math.min(5,rad)},${(cur.n||x?.n||'Selected site').replace(/,/g,' ')}`)}">Report on this area</a></section>`};
+<a class="btn sm" href="#/reports?scope=${encodeURIComponent(`near:${at.map(v=>v.toFixed(5))},${Math.min(5,rad)},${(cur.n||x?.n||'Selected site').replace(/,/g,' ')}`)}">Report on this area</a> <a class="btn sm" href="#/impact?area=${encodeURIComponent(`near:${at.map(v=>v.toFixed(5))},${rad},${cur.n||x?.n||'Selected spot'}`)}">Combined impact</a></section>`};
  const paint=()=>{const {k,x}=cur,pic=(h)=>`<div class="xp1">${h}</div>`;let o='<button class="x" data-shut aria-label="Close">×</button>';
   if(k==='tower'){const s=source(x),[yk,yt]=yearBasis(x);o+=`${pic(shot(x,1))}<div class="xb">${status(x)}<h2>${x.n}</h2><p class="soft">${x.a?esc(x.a)+', ':''}${place(x)}</p><div class="k4"><div><b class="num">${x.f}</b>storeys</div><div><b class="num">${x.h?Math.round(x.h):'–'}</b>${x.h?'metres':'height not verified'}</div>${/Office|Hotel/.test(x.type||'')?'':`<div><b class="num">${num(x.homes)||'–'}</b>${x.homes?'homes':'homes not verified'}</div>`}</div>
 <dl class="info">${row('Developer',x.d&&esc(x.d))}${row('Type',x.type||'')}${row(upcoming(x)?'Completion':'Finished',x.y&&`${x.y} <span class="yb ${yk}">${yt}</span>`)}</dl><div class="btns"><a class="btn go sm" href="#/tower/${x.id}">Full profile</a><a class="btn sm" href="#/skyline?tower=${x.id}">See in 3D</a>${cmpBtn(x.id)}</div>${relation()}<p class="srcline">${s.k}: <a href="${s.u}">${s.n}</a>${s.on?', '+s.on:''}. Last verified ${VERIFIED}.${x.at[2]?' The pin is approximate.':''}</p></div>`}
@@ -65,21 +71,23 @@ ${N.length?`<h4>Planning files</h4><p>${plural(N.length,'open municipal file')}$
  const btn=$('.xt'),panel=v=>{open=v;xp.classList.toggle('shut',!v);btn.setAttribute('aria-expanded',v);label()},label=()=>{const n=X.active();$('span',btn).textContent=(open&&wide?'Hide filters':'Filters')+(n?` (${n})`:'')};
  btn.addEventListener('click',()=>panel(!open));$('#done').addEventListener('click',()=>panel(false));
  const count=()=>{const L=list(),h=sum(L,d=>d.homes),t=[...L].sort(tall)[0];$('#count').innerHTML=`<b>${L.length===TOWERS.length?L.length:`${L.length} of ${TOWERS.length}`} projects</b>${lay.has('files')?O?`, ${num(files().length)} planning files`:', loading files…':''}<br><small>${L.length?`${h?num(h)+' homes where published. ':''}Tallest: ${t.n}`:'Loosen a filter to see more'}</small>${X.active()?' <button class="link" data-clear>Clear</button>':''}`;$('#none').hidden=!!(L.length||files().length)||lay.has('files')&&!O;label()};
- const update=k=>{count();url();api?.sync();api?.dots();api?.layers();if(k&&list().length&&/city|hood|q|year/.test(k))api?.fitAll()};
+ const hk=()=>{$('#heatkey').hidden=!lay.has('heat')};
+ const update=k=>{hk();count();url();api?.sync();api?.dots();api?.layers();if(k&&list().length&&/city|hood|q|year/.test(k))api?.fitAll()};
  X.wire($('#xf'),update,ctx.signal);
  $('#xf').addEventListener('change',e=>{const k=e.target.dataset.lay;if(k){e.target.checked?lay.add(k):lay.delete(k);update()}});
  xp.addEventListener('click',e=>{if(e.target.closest('[data-clear]')){X.clear();X.show($('#xf'));update();api?.home()}const g=e.target.closest('[data-go]');if(g)api?.home(g.dataset.go)});
  $('#to3d').addEventListener('click',()=>{const c=api?.centre();if(c)$('#to3d').href=cur?.k==='tower'?'#/skyline?tower='+cur.x.id:`#/skyline?at=${c.at.map(x=>x.toFixed(5))},${c.r},0,55,0`});
- finder($('#mfind'),u=>{const q=new URLSearchParams(u.split('?')[1]||''),m=u.match(/#\/(tower|record|neighbourhood|transit)\/([^?]+)/),k=m&&decodeURIComponent(m[2]);
+ finder($('#mfind'),u=>{const q=new URLSearchParams(u.split('?')[1]||''),m=u.match(/#\/(tower|record|neighbourhood|transit|municipality)\/([^?]+)/),k=m&&decodeURIComponent(m[2]);
   if(q.get('at'))return spot(q.get('at').split(',').map(Number),q.get('label')||'',true);
   if(m?.[1]==='tower')return api?.open(k);
   if(m?.[1]==='record'&&O?.byKey.get(k)){const r=O.byKey.get(k);show('file',r);return api?.see(r.at,rad)}
   if(m?.[1]==='transit'){const i=infraById.get(k);show('site',i);if(i.at)api?.see(i.at,rad);else if(i.line)api?.line(i.line);return}
+  if(m?.[1]==='municipality'){X.clear();F.city=CITIES.find(c=>slug(c)===k)||'';X.show($('#xf'));update();if(!el.hidden)shut();if(list().length)api?.fitAll();return}
   if(m?.[1]==='neighbourhood'||u.startsWith('#/developments')){X.clear();if(m){F.hood=k;F.city=hood(k).c}else for(const [a,b] of q)if(a in F)F[a]=b;X.show($('#xf'));update();if(!el.hidden)shut();if(list().length)api?.fitAll();return}
   ctx.go(u)},ctx.signal);
  $('#me').addEventListener('click',()=>{const b=$('#me');b.textContent='Finding you…';navigator.geolocation?.getCurrentPosition(g=>{if(!b.isConnected)return;b.textContent='My location';const q=[g.coords.latitude,g.coords.longitude];if(q[0]<43.2||q[0]>44.2||q[1]<-80.3||q[1]>-78.7){b.textContent='You are outside the GTA';return}spot(q,'Your location',true)},()=>{b.textContent='Location not available'},{timeout:9000})});
- count();
+ count();$('#heatkey').innerHTML=`<b>Homes planned per km²</b><ul>${HEAT.map(([,c,t])=>`<li><i style="background:${c}"></i>${t}</li>`).join('')}</ul><small>Toronto and Oakville from municipal files. Elsewhere only tracked projects with a published count, so those areas show less than the real total.</small>`;hk();
  official().then(o=>{if(!xp.isConnected)return;O=o;count();if(lay.has('files')){api?.dots()}if(cur)paint()}).catch(()=>{});
  transit().then(t=>{if(!xp.isConnected)return;T=t;if(cur&&cur.at)paint()}).catch(()=>{});
- ctx.lazyMap($('#map'),{now:1,full:1,pad,list,files,site,detail:show,stations:STATIONS,show:k=>lay.has(k),state:$('#mapstate'),spot,ready:a=>{api=a;const at=(p.get('at')||'').split(',').map(Number),t=byId.get(p.get('tower')),s=infraById.get(p.get('site'));if(X.active()&&list().length)a.fitAll();if(t)a.open(t.id);else if(s){show('site',s);if(s.at)a.see(s.at,rad);else if(s.line)a.line(s.line)}else if(at.length===2&&at.every(Number.isFinite))spot(at,p.get('label')||'',true)}});
+ ctx.lazyMap($('#map'),{now:1,full:1,pad,list,files,site,detail:show,stations:STATIONS,show:k=>lay.has(k),heat:()=>official().then(heatCells),state:$('#mapstate'),spot,ready:a=>{api=a;const at=(p.get('at')||'').split(',').map(Number),t=byId.get(p.get('tower')),s=infraById.get(p.get('site'));if(X.active()&&list().length)a.fitAll();if(t)a.open(t.id);else if(s){show('site',s);if(s.at)a.see(s.at,rad);else if(s.line)a.line(s.line)}else if(at.length===2&&at.every(Number.isFinite))spot(at,p.get('label')||'',true)}});
  return {t:'Explore',d:'Explore development across the Greater Toronto Area on one map: projects, transit, planning files and how they relate to each other.'}}

@@ -4,6 +4,7 @@ import {esc,status,metres,num,yearBasis,source,VERIFIED,picks,PORTAL,km,far,cred
 import {nearestStations,nearLines} from '../kit.js';
 import {INFRA,byLine} from '../infra.js';
 import {gaps} from './years.js';
+import {canAsk} from './inquire.js';
 
 const row=(a,b)=>b?`<div><dt>${a}</dt><dd>${b}</dd></div>`:'',host=u=>new URL(u).hostname.replace('www.',''),day=s=>{const [y,m,d]=s.split('-');return new Date(y,m-1,d||1).toLocaleDateString('en-CA',{year:'numeric',month:'short',day:d?'numeric':undefined})};
 const sec=(id,t,b,open)=>b?`<details class="ps2" data-sec="${id}"${open?' open':''}><summary>${t}</summary><div>${b}</div></details>`:'';
@@ -21,7 +22,7 @@ const sources=d=>{const s=source(d);return `<ul class="srcs"><li><a href="${s.u}
 
 export function project(d,{real,T,parks}){const g=gaps(d);return `<button class="x" aria-label="Close">×</button>${picture(d)}<div class="pb">${status(d)}<h2>${esc(d.n)}</h2>${standing(d)}${facts(d)}${g.length?`<p class="gap">Not published in the sources we checked: ${g.join(', ')}.</p>`:''}
 ${sec('plan','Planning files','<p role="status">Open to load the municipal record.</p>')}${sec('near','What is around it',around(d.at,d,T,parks),1)}${sec('src','Sources',sources(d))}<p class="gap">3D model: ${model(d,real)}${d.at[2]?' The position is approximate.':''}</p></div>
-<div class="btns"><a class="btn go sm" href="#/tower/${d.id}">Full profile</a><button class="btn sm" data-focus>Focus</button><button class="btn sm" data-add>${picks.get().includes(d.id)?'In comparison':'Compare'}</button></div>`}
+<div class="btns">${canAsk?'<button class="btn go sm iq" data-inquire>Inquire about this project</button>':''}<a class="btn sm${canAsk?'':' go'}" href="#/tower/${d.id}">Full profile</a><button class="btn sm" data-focus>Focus</button><button class="btn sm" data-add>${picks.get().includes(d.id)?'In comparison':'Compare'}</button></div>`}
 
 export function landmark(m,{T,parks}){return `<button class="x" aria-label="Close">×</button><div class="pb"><span class="st F">Existing landmark</span><h2>${m.n}</h2><p>${m.t}</p><dl class="info">${row('Height',m.h&&m.h+' m')}${row('Opened',m.y)}${row('Architect',m.a)}</dl>${sec('near','What is around it',around(m.at,null,T,parks),1)}<p class="gap">A simplified model built by hand from published dimensions. Source: <a href="${m.u}">Wikipedia</a>.</p></div><div class="btns"><button class="btn go sm" data-focus>Focus</button></div>`}
 
