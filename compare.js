@@ -5,7 +5,7 @@ import {$,$$,main,num,status,size,due,esc,hood,km,upcoming,tall,cards,credit,whe
 import {DISTRICTS} from './districts.js';
 import {density,dec,svgMap,lineKey,ba,wireBA,ev} from './kit.js';
 import {modelBA} from './places.js';
-const RAMP=['#e3ebf6','#bcd3f1','#8bb3e8','#5a90db','#2f6cc4','#17458a'],CUT=[1000,2500,5000,10000,20000],cls=v=>CUT.filter(c=>v>=c).length;
+const RAMP=['#1b3157','#24508f','#2f6cc4','#5a90db','#8bb3e8','#dbe7fa'],CUT=[1000,2500,5000,10000,20000],cls=v=>CUT.filter(c=>v>=c).length;
 // Photo places: every project with two or more dated photos, plus the one aerial pair of a whole district
 const FIX={'concord-sky':['concord-2022-05','concord-2025-03'],'one-bloor':['bloor-2018-05','bloor-2026-11']};
 const SITES=[{id:'scc',n:'Scarborough City Centre',a:'scc-1972',b:'scc-1989',hood:'sc',at:[43.7755,-79.2575],say:'In 1972 the Town Centre and the Civic Centre were being built among open fields. Seventeen years later the mall, offices and roads around them are in place. Today four more plans would add towers here.'},
