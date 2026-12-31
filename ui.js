@@ -1,0 +1,29 @@
+// Pieces shared by the research pages: status and evidence labels, place names, metric tiles, charts and definitions.
+import {esc,num,CITIES} from './core.js';
+import {HOODS} from './data.js';
+import {STATUS,BASIS,METRICS,USES,REGISTRY,SRCS,LOADED,ASOF,complete,label,colour,datasets,byStage} from './records.js';
+export const NA='<span class="na">Not available</span>';
+export const day=s=>s?new Date(s+'T12:00').toLocaleDateString('en-CA',{year:'numeric',month:'short',day:'numeric'}):'';
+export const chip=p=>`<span class="st ${colour(p.std)} s-${p.std}" title="${esc(STATUS[p.std][1])}">${label(p.std)}</span>`;
+export const basis=(b,t)=>`<span class="bs b-${b}" title="${esc(BASIS[b][1])}">${t||BASIS[b][0]}</span>`;
+// A figure with its basis. Official figures stay plain; anything weaker is marked
+export const val=(f,u='')=>f.v==null?NA:`${typeof f.v==='number'?num(f.v):esc(f.v)}${u}${f.b==='src'?'':' '+basis(f.b,{rep:'reported',calc:'derived'}[f.b])}`;
+export const link=(p,t)=>`<a href="${p.href}">${esc(t||p.name)}</a>`;
+export const facts=p=>{const c=complete(p);return `<span class="cm" title="${c.miss.length?'Missing: '+esc(c.miss.join(', ').toLowerCase()):'Nothing missing'}"><i style="--w:${c.have/c.of*100}%"></i>${c.have} of ${c.of}</span>`};
+export const tile=(k,L,o={})=>{const m=METRICS[k],v=m.f(L),of=m.of?.(L);return `<div class="mt1"><b class="num">${o.na?'–':num(v)}${of!=null?`<small> of ${num(of)}</small>`:''}</b><span>${m.n}</span>${o.na?`<small>${o.na}</small>`:''}</div>`};
+// Every number on a page can be looked up under it
+export const defs=(K,L)=>`<details class="defs"><summary>What these figures mean and miss</summary><dl>${K.map(k=>{const m=METRICS[k];return `<div><dt>${m.n}</dt><dd>${m.def} <span class="soft">${m.how} ${m.lim}</span></dd></div>`}).join('')}</dl></details>`;
+export const cite=(L,x='')=>`<p class="srcline">Source: ${datasets(L).map(k=>`<a href="${REGISTRY[k].page}">${REGISTRY[k].name}</a>, ${REGISTRY[k].provider}`).join('; ')}. Municipal files loaded ${LOADED}.${x?' '+x:''} <a href="#/methodology">Method</a></p>`;
+export const bar=(rows,{unit='',max}={})=>{max||=Math.max(1,...rows.map(r=>r[1]));return `<div class="hb">${rows.map(([n,v,h,k='N',note])=>`<div class="r"><span class="l">${h?`<a href="${h}">${esc(n)}</a>`:esc(n)}</span><span class="t"><i class="${k}" style="flex:0 0 calc(${v/max*100}% - 2px)" tabindex="0" data-tip="${esc(n)}|${num(v)}${unit}${note?', '+esc(note):''}"></i><b>${num(v)}${unit}</b></span></div>`).join('')}</div>`};
+export const cols=(rows,{unit='',every=1,k='N'}={})=>{const m=Math.max(1,...rows.map(r=>r[1])),p=10**Math.floor(Math.log10(m)),r=m/p,top=(r<=1?1:r<=2?2:r<=5?5:10)*p;return `<div class="vb"><div class="ax">${[1,.5,0].map(f=>`<span style="bottom:${f*100}%">${num(top*f)}</span>`).join('')}</div><div class="cs">${rows.map(([n,v],i)=>`<div class="c"><span class="s">${v?`<i class="${k}" style="height:${v/top*100}%" tabindex="0" data-tip="${esc(n)}|${num(v)} ${unit}"></i>`:''}</span><small>${i%every?'':n}</small></div>`).join('')}</div></div>`};
+export const tbl=(head,rows,c='')=>`<div class="tw"><table class="${c}"><thead><tr>${head.map(h=>`<th scope="col">${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map((v,i)=>i?`<td>${v??NA}</td>`:`<th scope="row">${v}</th>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+export const asTable=(h,r)=>`<details class="asT"><summary>View as a table</summary>${tbl(h,r)}</details>`;
+export const stages=(L,to)=>bar(byStage(L).map(([s,l])=>[label(s),l.length,to?.(s),colour(s)]),{unit:''});
+export const crumbs=L=>`<nav class="crumbs" aria-label="Breadcrumb"><ol>${L.map(([t,u])=>`<li ${u?'':'aria-current="page"'}>${u?`<a href="${u}">${esc(t)}</a>`:esc(t)}</li>`).join('')}</ol></nav>`;
+// Place menu. value = scope string
+export const YORK=['Aurora','Newmarket','King','East Gwillimbury','Whitchurch-Stouffville','Georgina'];
+export const places=(sel,nb,{any='Whole GTA',extra=[]}={})=>{const o=(v,t)=>`<option value="${esc(v)}" ${v===sel?'selected':''}>${esc(t)}</option>`;return `${any!=null?o('gta',any):''}${extra.map(([v,t])=>o(v,t)).join('')}<optgroup label="Municipalities">${[...CITIES,...YORK].map(c=>o('city:'+c,c)).join('')}</optgroup><optgroup label="Growth areas">${[...HOODS].sort((a,b)=>a.n.localeCompare(b.n)).map(h=>o('hood:'+h.id,h.n+(h.n.includes(h.c)?'':', '+h.c))).join('')}</optgroup><optgroup label="Toronto neighbourhoods">${nb.map(n=>o('nb:'+n,n)).join('')}</optgroup>`};
+export const placeName=v=>{const i=v.indexOf(':'),k=v.slice(0,i),x=v.slice(i+1);return k==='hood'?HOODS.find(h=>h.id===x)?.n:k==='near'?x.split(',').slice(3).join(',')||'Selected site':x||'Whole GTA'};
+export const wait=t=>`<div class="in pagehead" role="status"><p class="soft">${t}</p></div>`;
+export const failed=(e,main)=>{console.error(e);main.innerHTML='<div class="in pagehead"><h1>The records did not load</h1><p class="lede">Check your connection and reload the page.</p></div>'};
+export {ASOF,LOADED};

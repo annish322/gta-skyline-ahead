@@ -1,0 +1,37 @@
+# Fetches the municipal files once a week, compares them with the last load and opens a pull request with the result.
+# Nothing is published until someone reviews and merges it. Scheduled runs start only once this file is on the default branch.
+# The repository setting "Allow GitHub Actions to create and approve pull requests" must be on (Settings, Actions, General).
+name: Refresh municipal data
+on:
+  schedule:
+    - cron: '17 9 * * 1'
+  workflow_dispatch:
+permissions:
+  contents: write
+  pull-requests: write
+concurrency: refresh-data
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      # Stops here, with nothing written, if a feed fails or returns far fewer files than last time
+      - run: node ingest/run.mjs
+      - run: node ingest/test.mjs && node check.js && node skyline/test.mjs
+      - name: Open a pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ -z "$(git status --porcelain data density.json)" ]; then echo "No change in the files"; exit 0; fi
+          branch="data/refresh-$(date -u +%Y-%m-%d)-${{ github.run_id }}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$branch"
+          git add data density.json
+          git commit -m "Refresh municipal data, $(date -u +%Y-%m-%d)"
+          git push origin "$branch"
+          gh pr create --title "Refresh municipal data, $(date -u +%Y-%m-%d)" --body "New load of the municipal files. Review data/changes.json before merging: a corrected cell and a real decision look the same in the source."

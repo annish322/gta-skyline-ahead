@@ -5,6 +5,7 @@ import {nearestStations,nearLines} from '../kit.js';
 import {INFRA,byLine} from '../infra.js';
 import {gaps} from './years.js';
 import {canAsk} from './inquire.js';
+import {LOADED} from '../data/asof.js';
 
 const row=(a,b)=>b?`<div><dt>${a}</dt><dd>${b}</dd></div>`:'',host=u=>new URL(u).hostname.replace('www.',''),day=s=>{const [y,m,d]=s.split('-');return new Date(y,m-1,d||1).toLocaleDateString('en-CA',{year:'numeric',month:'short',day:d?'numeric':undefined})};
 const sec=(id,t,b,open)=>b?`<details class="ps2" data-sec="${id}"${open?' open':''}><summary>${t}</summary><div>${b}</div></details>`:'';
@@ -29,4 +30,4 @@ export function landmark(m,{T,parks}){return `<button class="x" aria-label="Clos
 // Municipal files matched to the project by address: dates are when each file was received
 export function planning(d,O){const R=O?.files[d.id],[st,u]=R?.p||[];if(!O)return '<p>The municipal files did not load. Close and open this section to try again.</p>';
  if(!R?.f?.length&&!R?.p)return `<p>${['Toronto','Vaughan','Markham','Richmond Hill','Brampton','Oakville'].includes(d.c)?'We could not match a current municipal file to this address.':d.c+' publishes no open file list we could load.'}</p>`;
- return `${R.p?`<p>City pipeline status: <b>${esc(st)}</b>${u?`, ${num(u)} homes in the file`:''}.</p>`:''}${R.f?.length?`<ol>${R.f.map(([dt,t,no,s])=>`<li><time>${day(dt)}</time><span>${esc(t)}<small>File ${esc(no)}${s?'. '+esc(s):''}</small></span></li>`).join('')}</ol>`:''}<p>Dates are when the municipality received each file. Matched by address, from open data loaded December 24, 2026.</p>`}
+ return `${R.p?`<p>City pipeline status: <b>${esc(st)}</b>${u?`, ${num(u)} homes in the file`:''}.</p>`:''}${R.f?.length?`<ol>${R.f.map(([dt,t,no,s])=>`<li><time>${day(dt)}</time><span>${esc(t)}<small>File ${esc(no)}${s?'. '+esc(s):''}</small></span></li>`).join('')}</ol>`:''}<p>Dates are when the municipality received each file. Matched by address, from open data loaded ${LOADED}.</p>`}

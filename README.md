@@ -1,6 +1,6 @@
 # GTA Skyline Ahead
 
-An independent, sourced guide to high-rise development across the Greater Toronto Area: a 3D skyline that moves like an online 3D map and can be walked at street level, a clustered map with municipal planning files, a developments database with a page for each project, a timeline by year, analytics, five kinds of report, and neighbourhood profiles you can compare.
+Sourced development records for the Greater Toronto Area: a 3D skyline and map, a database of about 6,000 projects with their official wording, analytics for any place, side-by-side comparison, PDF and spreadsheet exports, and a log of what changed between loads. How it fits together: [docs/platform.md](docs/platform.md).
 
 Live site: https://annish322.github.io/gta-skyline-ahead/
 
@@ -24,8 +24,14 @@ Live site: https://annish322.github.io/gta-skyline-ahead/
 | `studies.js` | Four standing reports: GTA overview, Toronto high-rises, transit-oriented development, municipal comparison |
 | `intel.js`, `readers.js` | Neighbourhood intelligence reports, written for six kinds of reader |
 | `infra.js` | Transit, hospital, park and road projects, each with its source |
+| `records.js`, `dossier.js` | The project records every page shares, and one computed summary per place |
+| `status.js`, `sources.js` | Status mapping and source registry |
+| `database.js`, `record.js`, `analysis.js`, `compareto.js` | Data explorer, project page, place analytics, comparisons |
+| `report.js`, `pdf.js`, `exports.js` | Report builder, PDF, Excel, CSV and GeoJSON |
+| `workspace.js`, `industry.js`, `methodology.js`, `hoods.js` | Saved items and change log, tools by profession, method, areas index |
+| `ingest/`, `data/` | Loads and compares municipal files; what it wrote. `node ingest/test.mjs` checks it |
 | `kit.js`, `find.js` | Data loading, evidence labels, sliders, printable maps; search box |
-| `official.json`, `density.json` | Municipal planning files, and homes on file by Toronto neighbourhood |
+| `density.json` | Homes on file and boundaries by Toronto neighbourhood, written by the ingest |
 | `places.json`, `parks.json`, `transit.json` | Census and services by neighbourhood; park shapes; transit lines |
 | `core.js` | Shared formatting, scale drawings, downloads |
 | `motion.js` | Page entrances, scroll reveals and sliding controls. Does nothing when the visitor asks for reduced motion |
@@ -44,14 +50,14 @@ There is no build step. Serve the folder with any web server; opening `index.htm
 ## Rules for the data
 
 - Every record links to the source of its figures. "Approved" also needs a source for the approval.
-- Unknown values stay blank or say so. Nothing is estimated.
+- Unknown values stay blank or say so. A figure read from a description is marked as derived.
 - A future tower appears in a year view only if a published completion year supports it. Undated plans stay out until the visitor adds them, and are always see-through.
 - Every card, panel and page shows the source, the last-checked date (`VERIFIED` in `core.js`) and whether a year is confirmed, a published estimate or not verified.
 - Sponsored panels are labelled and never change a fact, a status or an order.
 
 ## What the municipal files cover
 
-Loaded December 24, 2026 from Toronto, York Region (Vaughan, Markham, Richmond Hill), Brampton and Oakville open data. Home counts exist only for Toronto and Oakville, floor area only for Toronto. The JSON files are a snapshot: they do not refresh themselves.
+Toronto, York Region, Brampton and Oakville open data. Home counts and floor area are published only by Toronto and Oakville. `data/meta.json` has the load dates. Refresh with `node ingest/run.mjs`; a weekly GitHub Action opens a pull request with the same result once it is on the default branch.
 
 ## Charging for products
 

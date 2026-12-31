@@ -1,4 +1,5 @@
 // Timeline: pick a year or a period and see what belongs to it. Confirmed dates, published estimates and undated proposals never mix.
+import {LOADED} from './data/asof.js';
 import {TOWERS,PHOTOS,YEARS as MOMENTS,look,DONE_S,BUILD_S,OK_S,PLAN_S,TORONTO} from './data.js';
 import {$,$$,main,esc,num,sum,plural,KEY,CITIES,size,tall,strip,status,own} from './core.js';
 import {INFRA,IK} from './infra.js';
@@ -63,6 +64,6 @@ ${fut||R[0]===2026?`<div class="und"><h3>Planned, but on no year</h3><p>These ha
  root.addEventListener('change',e=>{if(e.target.name){S[e.target.name]=e.target.value;S.more={};draw()}});
  root.addEventListener('input',e=>{if(e.target.type!=='range')return;set(0,+e.target.value);$('#rail input').focus({preventScroll:true})});
  root.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const x=b.dataset;if(x.p)set(+x.p,0);else if(x.yy)set(0,+x.yy);else if('all' in x)S.all?set(2026,0):set(0,0,1);else if(x.k){S.k.has(x.k)?S.k.delete(x.k):S.k.add(x.k);b.setAttribute('aria-pressed',S.k.has(x.k));draw()}else if(x.more!=null){S.more[x.more]=!S.more[x.more];draw();$(`[data-more="${x.more}"]`)?.focus()}else if('old' in x){S.old=!S.old;draw()}});
- const note=()=>{$('#tnote').textContent=`${O===false?'The municipal files did not load, so applications are missing. ':''}Application dates come from the municipal files loaded December 24, 2026. Outside Toronto they start in 2019. Municipal open data gives no approval dates for buildings, so approved projects are listed without one. Only a few construction starts have a date we could verify. Completion years come from each project’s own source.`};
+ const note=()=>{$('#tnote').textContent=`${O===false?'The municipal files did not load, so applications are missing. ':''}Application dates come from the municipal files loaded ${LOADED}. Outside Toronto they start in 2019. Municipal open data gives no approval dates for buildings, so approved projects are listed without one. Only a few construction starts have a date we could verify. Completion years come from each project’s own source.`};
  draw();note();official().then(o=>{if(!root.isConnected)return;O=o;E=events(o);draw()}).catch(()=>{O=false;if(root.isConnected)note()});
  return {t:'Timeline',d:'What is finished, expected and planned across the GTA in 2026, 2030, 2035 and 2040, with confirmed dates kept apart from estimates and proposals.'}}
