@@ -9,7 +9,7 @@ const {F}=X,LAYS=[['transit','Transit lines and stations'],['sites','Hospitals, 
 const day=s=>s?new Date(s+'T12:00').toLocaleDateString('en-CA',{year:'numeric',month:'short',day:'numeric'}):'';
 const row=(a,b)=>`<div><dt>${a}</dt><dd>${b||NV}</dd></div>`;
 // Homes planned in each square kilometre. One source per municipality, because a tracked project usually has a municipal file too.
-const HEAT=[[1,'#fbd9c0','Under 250'],[250,'#f5a582','250 to 1,000'],[1000,'#e0654f','1,000 to 3,000'],[3000,'#b8324f','3,000 to 6,000'],[6000,'#741a4f','Over 6,000']],COUNTED=['Toronto','Oakville'];
+const HEAT=[[1,'#54213f','Under 250'],[250,'#8a2849','250 to 1,000'],[1000,'#cc4350','1,000 to 3,000'],[3000,'#f08b5e','3,000 to 6,000'],[6000,'#fdd9b0','Over 6,000']],COUNTED=['Toronto','Oakville'];
 export function heatCells(O){const g=new Map(),dy=1/110.95,dx=1/80.4,add=(at,u)=>{const k=Math.floor(at[0]/dy)+','+Math.floor(at[1]/dx);g.set(k,(g.get(k)||0)+u)};
  for(const r of O.rows)if(r.s!=='F'&&r.u&&COUNTED.includes(r.c))add(r.at,r.u);for(const d of TOWERS)if(upcoming(d)&&d.homes&&!COUNTED.includes(d.c))add(d.at,d.homes);
  return [...g].map(([k,u])=>{const [i,j]=k.split(',').map(Number);return {b:[[i*dy,j*dx],[(i+1)*dy,(j+1)*dx]],u,c:HEAT.findLast(h=>u>=h[0])[1]}})}
