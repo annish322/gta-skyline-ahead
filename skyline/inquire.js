@@ -1,9 +1,9 @@
 // The inquiry form for a tracked project. It sends only to a private place set in config.js, never to a public GitHub issue,
 // because it carries a visitor's contact details. With nowhere to send, the button shows only on a local preview.
 import {CONFIG} from '../config.js';
-import {esc} from '../core.js';
+import {esc,FORM,postForm} from '../core.js';
 
-const to=CONFIG.inquiries||CONFIG.email||'',byForm=/^https:\/\//.test(to),local=/^(localhost|127\.0\.0\.1)$/.test(globalThis.location?.hostname||'');
+const to=CONFIG.inquiries||CONFIG.email||'',byForm=!!FORM,local=/^(localhost|127\.0\.0\.1)$/.test(globalThis.location?.hostname||'');
 export const canAsk=!!to||local;
 const WANTS=['Buying','Renting or leasing','Investing','Something else'];
 let box=null;
@@ -33,6 +33,6 @@ async function send(d,f){
  if(!to)return say('This is a preview, so nothing was sent.');
  if(!byForm){const body=Object.entries(m).filter(([,x])=>x).map(([k,x])=>k.replaceAll('_',' ')+': '+x).join('\n');location.href=`mailto:${to}?subject=${encodeURIComponent('Inquiry: '+d.n)}&body=${encodeURIComponent(body)}`;return say('Your email app should open with the message filled in. It is sent only when you press send there.')}
  btn.disabled=true;say('Sending…');
- try{const r=await fetch(to,{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({...m,_subject:'Inquiry: '+d.n,_gotcha:v._gotcha}),signal:AbortSignal.timeout(20000)});if(!r.ok)throw Error(r.status);
+ try{await postForm({...m,_subject:'Inquiry: '+d.n,_gotcha:v._gotcha});
   if(!f.isConnected)return;f.innerHTML=`<button type="button" class="x" aria-label="Close">×</button><h2 id="iqh" tabindex="-1">Inquiry sent</h2><p>Thank you. Your inquiry about ${esc(d.n)} is on its way, and any reply will go to ${esc(m.email)}.</p>`;f.querySelector('h2').focus();box.dataset.id=''}
  catch{say('We could not confirm that your inquiry was sent. What you wrote is still here, so please try again.',1);btn.disabled=false}}

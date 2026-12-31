@@ -94,7 +94,7 @@ Not built. There is no test endpoint, because one would only return fixed sample
 
 ## Privacy
 
-Today the site has no accounts. Saved items stay in the visitor's browser. A request sent through the enterprise form becomes an email or a public GitHub issue, and the page says which.
+Today the site has no accounts. Saved items stay in the visitor's browser. A request sent through the Enterprise form or a building's inquiry form goes to the form service set as `inquiries` in `config.js`, which holds the sender's name, email and message. Delete old submissions there.
 
 Before accounts open, PIPEDA and any provincial law that applies need: a named person responsible, a privacy policy, consent at sign-up, a stated purpose for each field, export and deletion on request, a retention period, a breach process, and disclosure of where data is stored. Collect an email address and a name, and nothing else unless it is needed. Saved sites can reveal a client's plans, so they are confidential: encrypt them, restrict staff access and log it.
 
@@ -110,7 +110,7 @@ None of these has been done by a professional.
 
 ## Order of work
 
-1. A private inbox for requests. Reports can then be sold by invoice with no server.
+1. Done: a private inbox for requests. Reports can be sold by invoice with no server, once the reviews above are finished.
 2. Sign-in, saved work on any device, folders shared by a team.
 3. Daily load and email alerts.
 4. Payments, with checks on the server.

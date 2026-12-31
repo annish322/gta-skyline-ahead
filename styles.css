@@ -522,3 +522,5 @@ main details[open]>:not(summary){animation:fade .3s}
 .sub a{flex:none}.an>.wbh~.sect:first-of-type{padding-top:24px}.wb:has(>.sub){padding-top:0}
 .iwg .lst small{white-space:normal}
 .xp3.on{margin-top:14px}
+/* The anti-spam field. A person must never see it, because anything typed there marks the message as spam */
+#bf .iqt{position:absolute;left:-9999px;width:1px}

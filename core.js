@@ -81,6 +81,9 @@ export const csv=(L,cols=Object.keys(COLS))=>[cols.map(c=>COLS[c][0]),...L.map(d
 export const geojson=L=>JSON.stringify({type:'FeatureCollection',features:L.map(d=>({type:'Feature',geometry:{type:'Point',coordinates:[d.at[1],d.at[0]]},properties:{id:d.id,...Object.fromEntries(Object.entries(COLS).filter(([k])=>k!=='lat'&&k!=='lng').map(([k,[n,f]])=>[n,f(d)??null]))}}))});
 
 /* Enquiries: a private inbox or checkout if config.js has one, otherwise a public GitHub issue */
+// Contact details go only to the form service set in config.js. Throws unless the service confirms it took the message
+export const FORM=/^https:\/\//.test(CONFIG.inquiries)?CONFIG.inquiries:'';
+export const postForm=async m=>{const r=await fetch(FORM,{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify(m),signal:AbortSignal.timeout(20000)});if(!r.ok)throw Error('form '+r.status)};
 export const PRIVATE=!!CONFIG.email;
 export const enquiry=(title,body)=>CONFIG.email?`mailto:${CONFIG.email}?subject=${encodeURIComponent(title)}&body=${encodeURIComponent(body)}`:`https://github.com/${CONFIG.repo}/issues/new?title=${encodeURIComponent(title)}&body=${encodeURIComponent(body)}`;
 export const enquiryNote=PRIVATE?'This opens your email app with the message filled in.':'This opens a filled-in GitHub issue for you to review and post. It is public and needs a free GitHub account, so leave out anything private.';
