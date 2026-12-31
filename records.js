@@ -48,13 +48,16 @@ const NEED=[['Address',p=>p.a],['Exact position',p=>p.at&&!p.approx],['Municipal
 export const complete=p=>{const L=NEED.filter(n=>!n[2]?.(p)),miss=L.filter(n=>!n[1](p)).map(n=>n[0]);return {have:L.length-miss.length,of:L.length,miss}};
 
 /* ---------- Geography: one way to name a place, used by filters, analytics, comparisons, reports and saved areas ---------- */
-// gta | city:Name | nb:Toronto neighbourhood | hood:id | near:lat,lng,km,Label | line:id | ids:a,b
+// gta | city:Name | nb:Toronto neighbourhood | dist:Toronto district | hood:id | near:lat,lng,km,Label | line:id | ids:a,b
 export const inside=(p,at)=>{let c=false;for(let i=0,j=p.length-1;i<p.length;j=i++)if((p[i][1]>at[1])!==(p[j][1]>at[1])&&at[0]<(p[j][0]-p[i][0])*(at[1]-p[i][1])/(p[j][1]-p[i][1])+p[i][0])c=!c;return c};
+// Former municipalities and Official Plan centres, as the City of Toronto draws them: [name, kind, km², outline]
+let ds;export const districts=()=>ds??=J('data/districts.json').then(d=>d.D).catch(e=>{ds=null;throw e});
 const box=(b,a)=>a[0]>=b[0][0]&&a[0]<=b[1][0]&&a[1]>=b[0][1]&&a[1]<=b[1][1],around=(at,r)=>[[at[0]-r/110.95,at[1]-r/80.4],[at[0]+r/110.95,at[1]+r/80.4]];
 const fit=L=>{const A=L.filter(p=>p.at).map(p=>p.at);if(!A.length)return [[43.47,-79.83],[43.9,-79]];const q=(k,f)=>{const s=A.map(a=>a[k]).sort((x,y)=>x-y);return s[Math.min(s.length-1,Math.floor(s.length*f))]},pad=.006;return [[q(0,.005)-pad,q(1,.005)-pad*1.4],[q(0,.995)+pad,q(1,.995)+pad*1.4]]};
 export async function scope(v,R){v=v||'gta';const i=v.indexOf(':'),k=i<0?v:v.slice(0,i),x=v.slice(i+1),L=R.L,on=(n,l,o={})=>({v,k,n,L:l,b:o.b||fit(l),kind:'',note:'',...o});
  if(k==='city'){const l=L.filter(p=>p.c===x);if(l.length)return on(x,l,{city:x,kind:'Municipality',note:'Every record the municipality’s files or our tracked list places here.'})}
  if(k==='nb'){const D=await (await import('./kit.js')).density(),z=D.find(d=>d[0]===x);if(z){const {dec}=await import('./kit.js'),poly=dec(z[6]),l=L.filter(p=>p.at&&p.c==='Toronto'&&(p.area?p.area===x:inside(poly,p.at))),la=poly.map(q=>q[0]),lo=poly.map(q=>q[1]);return on(x,l,{city:'Toronto',poly,km2:z[2],homes21:z[1],kind:'City of Toronto neighbourhood',b:[[Math.min(...la)-.003,Math.min(...lo)-.004],[Math.max(...la)+.003,Math.max(...lo)+.004]],note:'Official City of Toronto neighbourhood boundary.'})}}
+ if(k==='dist'){const z=(await districts()).find(d=>d[0]===x);if(z){const {dec}=await import('./kit.js'),poly=dec(z[3]),l=L.filter(p=>p.at&&p.c==='Toronto'&&inside(poly,p.at)),la=poly.map(q=>q[0]),lo=poly.map(q=>q[1]);return on(x,l,{city:'Toronto',poly,km2:z[2],kind:z[1],b:[[Math.min(...la)-.003,Math.min(...lo)-.004],[Math.max(...la)+.003,Math.max(...lo)+.004]],note:'City of Toronto Open Data boundary. Records with no position are left out.'})}}
  if(k==='hood'){const h=HOODS.find(h=>h.id===x);if(h)return on(h.n,L.filter(p=>p.at&&box(h.b,p.at)),{city:h.c,h,b:h.b,kind:'Growth area',km2:(h.b[1][0]-h.b[0][0])*110.95*(h.b[1][1]-h.b[0][1])*80.4,note:'A rectangle we drew around a cluster of projects. It is not an official boundary.'})}
  if(k==='near'){const [a,b,r,...n]=x.split(','),at=[+a,+b],rad=Math.min(10,Math.max(.25,+r||1));if(at.every(Number.isFinite))return on(n.join(',')||'Selected site',L.filter(p=>p.at&&km(p.at,at)<=rad),{at,r:rad,b:around(at,rad*1.12),kind:'Custom area',km2:Math.PI*rad*rad,note:`Everything within ${rad} km of ${at.map(z=>z.toFixed(4)).join(', ')}, measured in a straight line.`})}
  if(k==='line'){const {transit,toLine}=await import('./kit.js'),{LINES,byLine}=await import('./infra.js'),T=await transit(),z=LINES.find(l=>l[0]===x);if(z&&T.lines[x])return on(z[1]+' corridor',L.filter(p=>p.at&&toLine(p.at,T.lines[x])<=.8),{line:x,i:byLine(x),kind:'Infrastructure corridor',note:'Everything within 800 m of the route, in a straight line. Being close does not mean one caused the other.'})}
@@ -90,6 +93,14 @@ export const nearest=(at,n=3)=>STATIONS.map(s=>({n:s[0],k:KIND[s[1]],at:[s[2],s[
 export const BANDS=[[.5,'Within 500 m'],[1,'500 m to 1 km'],[2,'1 to 2 km'],[1e9,'Over 2 km']];
 export const transitBands=L=>{const o=BANDS.map(([,n])=>({n,L:[],u:0}));for(const p of L)if(p.at){const d=nearest(p.at,1)[0].km,i=BANDS.findIndex(b=>d<=b[0]);o[i].L.push(p);o[i].u+=off(p)}return o};
 export {km,sum,fit};
+
+// Homes by stage, never added together across stages. Official counts and counts read from text or news stay apart
+export const SUPPLY=[['Not yet approved',['PR','SU','RV','RC'],'P'],['Approved, not reported as started',['AP'],'A'],['Under construction',['CO'],'C'],['Completed, in current files',['FI'],'F']];
+// An approved file whose tracked tower is reported as under construction counts as under construction
+export const stageOf=p=>p.std==='AP'&&rising(p)?'CO':p.std;
+export const supply=L=>SUPPLY.map(([n,S,k])=>{const l=L.filter(p=>S.includes(stageOf(p))&&(p.k==='R'||p.k==='M'||p.homes.v)),o=l.filter(p=>p.homes.b==='src'),w=l.filter(p=>p.homes.v&&p.homes.b!=='src');return {n,S,k,L:l,with:o.length,homes:sum(o,p=>p.homes.v),other:w.length,otherHomes:sum(w,p=>p.homes.v),none:l.length-o.length-w.length}});
+// Everything the change log holds for a set of records after a date. Workspace alerts read this, and an email job on a server would too
+export const changesFor=(C,L,on='')=>{const I=new Set(L.map(p=>p.id));return C.items.filter(x=>I.has(x.id)&&x.on>on)};
 
 /* ---------- Export columns, shared by CSV, Excel and GeoJSON ---------- */
 const B=(n,k)=>[[n,p=>p[k].v],[n+' basis',p=>BASIS[p[k].b][0]]];

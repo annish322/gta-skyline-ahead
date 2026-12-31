@@ -32,6 +32,8 @@ Live site: https://annish322.github.io/gta-skyline-ahead/
 | `report.js`, `pdf.js`, `exports.js` | Report builder, PDF, Excel, CSV and GeoJSON |
 | `workspace.js`, `industry.js`, `methodology.js`, `hoods.js` | Saved items and change log, tools by profession, method, areas index |
 | `ingest/`, `data/` | Loads and compares municipal files; what it wrote. `node ingest/test.mjs` checks it |
+| `site.js`, `pipeline.js`, `market.js`, `services.js`, `plans.js` | Site Intelligence, Pipeline Index, market reports, data and enterprise pages, proposed prices. See [docs/commercial.md](docs/commercial.md) |
+| `address.js`, `data/addr/` | Toronto address search from the City's address points. `node ingest/places.mjs` rebuilds the files |
 | `kit.js`, `find.js` | Data loading, evidence labels, sliders, printable maps; search box |
 | `density.json` | Homes on file and boundaries by Toronto neighbourhood, written by the ingest |
 | `places.json`, `parks.json`, `transit.json` | Census and services by neighbourhood; park shapes; transit lines |

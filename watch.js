@@ -1,11 +1,11 @@
-// Saved items: tracked towers (p), growth areas (h), municipalities (c), project records (r), any area by scope (a) and searches (q). Kept in this browser only, with a copy of the
+// Saved items: tracked towers (p), growth areas (h), municipalities (c), project records (r), any area by scope (a), searches (q) and area comparisons (m). Kept in this browser only, with a copy of the
 // record as it stood when saved, so a later visit can show what changed. Nothing is sent anywhere.
 import {TOWERS,HOODS,byId} from './data.js';
 import {ASOF} from './data/asof.js';
 import {esc,KEY,hood,status,size,due,place,plural,num,sum,upcoming,CITIES,slug,VERIFIED} from './core.js';
 
 const KEYN='gsaWatch';let mem=null;
-const blank=()=>({p:{},h:{},c:{},r:{},a:{},q:{}});export const ok={p:i=>byId.has(i),h:i=>!!hood(i),c:i=>CITIES.includes(i),r:i=>/^[A-Z][\w.-]{3,60}$/.test(i),a:i=>/^(city|nb|hood|near|line|ids):.{1,400}$/.test(i),q:i=>i.length<600};
+const blank=()=>({p:{},h:{},c:{},r:{},a:{},q:{},m:{}});export const ok={m:i=>i.split('|').length>1&&i.split('|').length<5&&i.split('|').every(x=>x==='gta'||ok.a(x)),p:i=>byId.has(i),h:i=>!!hood(i),c:i=>CITIES.includes(i),r:i=>/^[A-Z][\w.-]{3,60}$/.test(i),a:i=>/^(city|nb|dist|hood|near|line|ids):.{1,400}$/.test(i),q:i=>i.length<600};
 const obj=x=>x&&typeof x==='object'&&!Array.isArray(x)?x:{};
 function read(){if(mem)return mem;const o=blank();try{const j=obj(JSON.parse(localStorage.getItem(KEYN)));for(const k in o)for(const [i,v] of Object.entries(obj(j[k])))if(ok[k](i)&&v&&typeof v==='object')o[k][i]=v}catch{}return mem=o}
 function write(){try{localStorage.setItem(KEYN,JSON.stringify(mem))}catch{}dispatchEvent(new Event('watch'))}
@@ -14,9 +14,12 @@ addEventListener('storage',e=>{if(e.key===KEYN){mem=null;dispatchEvent(new Event
 const FIELDS=[['s','Status',v=>v],['h','Height',v=>v?Math.round(v)+' m':'not published'],['f','Storeys',v=>v||'not published'],['homes','Homes',v=>v?num(v):'not published'],['y','Completion year',v=>v||'not published']];
 const snapP=d=>Object.fromEntries(FIELDS.map(([k])=>[k,d[k]||0])),listOf=(k,i)=>TOWERS.filter(d=>k==='h'?d.hood===i:d.c===i),snapL=(k,i)=>Object.fromEntries(listOf(k,i).map(d=>[d.id,KEY[d.s]]));
 // Records, areas and searches remember only the date of the data they were saved from. What changed since then is read from the change log.
-export const take=(k,i,x={})=>'raq'.includes(k)?{on:ASOF,...x}:{on:VERIFIED,v:k==='p'?snapP(byId.get(i)):snapL(k,i)};
+export const take=(k,i,x={})=>'raqm'.includes(k)?{on:ASOF,...x}:{on:VERIFIED,v:k==='p'?snapP(byId.get(i)):snapL(k,i)};
 export const all=()=>read();
-export function put(k,i,x){if(!ok[k]?.(i))return;read()[k][i]=take(k,i,x);write()}
+export function put(k,i,x){if(!ok[k]?.(i))return;const f=read()[k][i]?.f;read()[k][i]={...take(k,i,x),...(f&&{f})};write()}
+// Folders are a name on each saved item, so removing the last item removes the folder
+export const FOLD=40;export function file(k,i,name){const v=read()[k][i],f=String(name||'').trim().slice(0,FOLD);if(!v)return;if(f)v.f=f;else delete v.f;write()}
+export const folders=()=>[...new Set(Object.values(read()).flatMap(o=>Object.values(o)).map(v=>v.f).filter(x=>typeof x==='string'&&x))].sort((a,b)=>a.localeCompare(b));
 export const saveSearch=(name,q,L)=>put('q',q,{name,n:L.length});
 export function drop(k,i){delete read()[k][i];write()}
 export function mark(){const w=read();for(const k in w)for(const i in w[k])w[k][i]={...w[k][i],...take(k,i)};write()}

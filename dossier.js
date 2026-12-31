@@ -15,7 +15,7 @@ export async function dossier(v){if(cache.has(v))return cache.get(v);const job=(
  // Distance to rapid transit and GO stations, today and with every station now planned or being built
  const pos=open.filter(p=>p.at),d0=pos.map(p=>nearest(p.at,1)[0].km),d1=pos.map((p,i)=>Math.min(d0[i],...T.st.map(x=>km(p.at,x.at))));o.access={n:pos.length,med:med(d0),now:pos.filter((_,i)=>d0[i]<=.8).length,later:pos.filter((_,i)=>d1[i]<=.8).length,uNow:sum(pos.filter((_,i)=>d0[i]<=.8),off),uLater:sum(pos.filter((_,i)=>d1[i]<=.8),off),u:sum(pos,off)};
  o.lines=LINES.map(([k,n,,fu])=>{const i=byLine(k),Z=pos.filter(p=>toLine(p.at,T.lines[k])<=.8);return {k,n,s:i?.s||(fu?'Planned':'Open'),id:i?.id,open:i?.open,L:Z,u:sum(Z,off)}}).filter(x=>x.L.length).sort((a,b)=>b.L.length-a.L.length);
- const mid=s.at||[(s.b[0][0]+s.b[1][0])/2,(s.b[0][1]+s.b[1][1])/2];o.mid=mid;o.sites=INFRA.filter(i=>i.at&&(s.k==='gta'||(s.k==='city'?i.c.includes(s.city):km(i.at,mid)<=2.5)));
+ const mid=s.at||[(s.b[0][0]+s.b[1][0])/2,(s.b[0][1]+s.b[1][1])/2];o.mid=mid;o.sites=INFRA.filter(i=>i.at&&(s.k==='gta'||(s.k==='city'?i.c.includes(s.city):s.poly&&inside(s.poly,i.at)||km(i.at,mid)<=2.5)));
  // Density
  o.cells=grid(open,has?off:()=>1).slice(0,8);o.perKm=s.km2&&{homes:s.homes21?s.homes21/s.km2:null,open:open.length/s.km2,add:has?o.homesOpen/s.km2:null};
  // Census: only for places the census or the City publishes

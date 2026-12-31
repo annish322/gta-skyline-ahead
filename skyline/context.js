@@ -31,5 +31,8 @@ export const SITES=INFRA.filter(i=>i.at).map(i=>{const [x,z]=xz(i.at);return {i,
 export const lineOf=k=>byLine(k);
 
 /* A ring on the ground, 500 m and 1 km from the chosen project */
-export function ring(w){const a=[];for(const [r,t] of [[500,5],[1000,8]])for(let i=0;i<96;i++){const p=i/96*6.28319,q=(i+1)/96*6.28319,A=[Math.cos(p),Math.sin(p)],B=[Math.cos(q),Math.sin(q)],R=r+t;a.push(A[0]*r,0,A[1]*r,B[0]*r,0,B[1]*r,B[0]*R,0,B[1]*R,A[0]*r,0,A[1]*r,B[0]*R,0,B[1]*R,A[0]*R,0,A[1]*R)}
- const m=w.lie(a,new THREE.MeshBasicMaterial({color:0xffffff,toneMapped:false,side:THREE.DoubleSide}),-12);m.visible=false;return m}
+export function ring(w,R=[[500,5],[1000,8]],color=0xffffff){const a=[];for(const [r,t] of R)for(let i=0;i<96;i++){const p=i/96*6.28319,q=(i+1)/96*6.28319,A=[Math.cos(p),Math.sin(p)],B=[Math.cos(q),Math.sin(q)],R=r+t;a.push(A[0]*r,0,A[1]*r,B[0]*r,0,B[1]*r,B[0]*R,0,B[1]*R,A[0]*r,0,A[1]*r,B[0]*R,0,B[1]*R,A[0]*R,0,A[1]*R)}
+ const m=w.lie(a,new THREE.MeshBasicMaterial({color,toneMapped:false,side:THREE.DoubleSide}),-12);m.visible=false;return m}
+// The site being analysed: a post at the point and the edge of the chosen distance
+export function siteMark(w,x,z,r){const g=ring(w,[[12,6],[r,Math.max(5,r*.008)]],0x6ea8ff),post=new THREE.Mesh(new THREE.CylinderGeometry(2.2,2.2,170,10).translate(0,85,0),new THREE.MeshBasicMaterial({color:0x6ea8ff,toneMapped:false}));// The ground ring hides behind buildings downtown, so a low see-through wall repeats it
+ const wall=new THREE.Mesh(new THREE.CylinderGeometry(r,r,70,128,1,true).translate(0,35,0),new THREE.MeshBasicMaterial({color:0x6ea8ff,toneMapped:false,transparent:true,opacity:.34,side:THREE.DoubleSide,depthWrite:false}));w.scene.add(post,wall);const all=[g,post,wall];for(const m of all){m.position.set(x,0,z);m.visible=true}return {remove(){for(const m of all){w.scene.remove(m);m.geometry.dispose();m.material.dispose()}}}}

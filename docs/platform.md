@@ -43,6 +43,8 @@ municipal open data
 
 ## What needs a server
 
+The business side, its API design and the reviews it needs are in [commercial.md](commercial.md).
+
 The site is static and public, so none of this exists and none of it is advertised as available.
 
 | Feature | Needs |
