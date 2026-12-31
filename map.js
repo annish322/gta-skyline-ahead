@@ -5,6 +5,9 @@ import {INFRA,IK} from './infra.js';
 const LEAF='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min';
 let leaf;const leaflet=()=>leaf??=new Promise((ok,no)=>{document.head.append(Object.assign(document.createElement('link'),{rel:'stylesheet',href:LEAF+'.css'}),Object.assign(document.createElement('script'),{src:LEAF+'.js',onload:()=>ok(window.L),onerror:()=>{leaf=null;no(Error('Leaflet'))}}))});
 let geo;export const geoData=()=>geo??=fetch('geo.json').then(r=>{if(!r.ok)throw Error(r.status);return r.json()}).then(J=>J.map(([k,n,a])=>{const p=[];let x=0,y=0;for(let i=0;i<a.length;i+=2){x+=a[i];y+=a[i+1];p.push([43+x/1e5,y/1e5-80])}return {k,n,p}})).catch(e=>{geo=null;throw e});
+// Every named street once, with all its pieces. Collector and express lanes count as one highway.
+const plain=n=>n.replace(/^Macdonald[-–]Cartier Freeway/,'Highway 401').replace(/ (Express|Collectors?)$/,'');
+let named;export const streets=()=>named??=geoData().then(J=>{const M=new Map();for(const {k,n,p} of J)if(n&&!/Ramp$/.test(n)&&k!=='w'&&k!=='i'){const q=plain(n).replace(/^St /,'St. ');(M.get(q)||M.set(q,[]).get(q)).push(p)}return M}).catch(e=>{named=null;throw e});
 // Beyond the detailed area the shoreline continues through a few coarse points
 export const FARSHORE=[[43.85,-78.93],[43.86,-78.82],[43.88,-78.66],[43.9,-78.2],[43,-78.2],[43.26,-79.07],[43.2,-79.25],[43.2,-79.56],[43.23,-79.68],[43.29,-79.79],[43.33,-79.79]];
 const INK='#1d2a3f',SOFT='#4f7291',LAND='#eef1f5',WATER='#c9dcec';
@@ -13,7 +16,9 @@ const STY={m:['#e6b160',z=>z<11?2:z<14?3.5:6],p:['#b7c2cf',z=>z<11?1.1:z<14?2.2:
 const TOWNS=[['Toronto',43.715,-79.40],['Mississauga',43.605,-79.68],['Brampton',43.725,-79.76],['Vaughan',43.835,-79.55],['Markham',43.865,-79.32],['Pickering',43.86,-79.11],['Oakville',43.475,-79.72],['Burlington',43.355,-79.81],['Ajax',43.85,-79.025],['Whitby',43.89,-78.945],['Richmond Hill',43.885,-79.44],['Scarborough',43.773,-79.25],['Etobicoke',43.66,-79.55],['Lake Ontario',43.56,-79.38]];
 const KEY=d=>d.s===DONE_S?'F':d.s===BUILD_S?'C':d.s===OK_S?'A':'P';
 
-export function makeMap(el,o){let map,dead=false;const ctl={destroy(){dead=true;map?.remove()}};
+export function makeMap(el,o){let map,dead=false;const ctl={destroy(){dead=true;if(!map)return;
+ // A redraw can still be queued when the visitor leaves. It has nothing left to draw on, so it is called off
+ const C=[];map.eachLayer(l=>{if(l._redraw&&l._ctx)C.push(l)});map.remove();for(const c of C){cancelAnimationFrame(c._redrawRequest);c._redraw=c._draw=c._update=()=>{}}}};
  leaflet().then(L=>{if(!dead)map=build(L,el,o)}).catch(()=>{if(!dead)el.innerHTML='<p style="padding:24px">The map could not load. Check your connection and reload the page.</p>';if(o.state)o.state.textContent=''});return ctl}
 
 const DOT={A:'#1f8a70',P:'#8d4fc4',F:'#2f66b3',C:'#c47a0c'};
@@ -76,7 +81,7 @@ function build(L,el,o){
   I.forEach(site);if(popFor&&!list.some(d=>d.id===popFor)){map.closePopup();popFor=null}names()}
  function pin(d,lab=''){const on=d.id===sel;L.marker(d.at,{icon:L.divIcon({iconSize:[44,44],className:near&&!on&&!near.has(d.id)?'dim':'',html:icon(KEY(d),catOf(d),on,`data-id="${d.id}"`)+lab}),alt:`${d.n}, ${d.c}, ${d.s}`,zIndexOffset:on?900:d.s===DONE_S?0:200}).on('click',()=>open(d)).addTo(pins)}
  function site(i){L.marker(i.at,{icon:L.divIcon({iconSize:[44,44],html:icon(IK[i.s]+' big',SC(i),sel===i.id,`data-tip="${i.n}|${i.mode}. ${i.s}"`)}),alt:i.n,zIndexOffset:300}).on('click',()=>{sel=i.id;o.detail?(o.detail('site',i),sync(true)):location.hash='#/transit/'+i.id}).addTo(pins)}
- const api={sync:()=>sync(true),pick:id=>{sel=id;sync(true)},dots,layers,fitAll(){const L2=o.list();map.closePopup();map.fitBounds(L.latLngBounds(L2.map(d=>d.at)).pad(.08),{...pad(),maxZoom:15.5})},ring(p,r,move){ring?.remove();ring=L.circle(p,{radius:r*1000,color:'#1a5fd6',weight:2,dashArray:'5 5',fillOpacity:.05,interactive:false}).addTo(map);if(move)map.fitBounds(L.latLng(p).toBounds(r*2100))},unring(){ring?.remove();ring=null},open(id){const d=byId.get(id);open(d);see(d.at,.8)},
+ let street;const api={street(P){street?.remove();street=P?L.polyline(P,{renderer:rend('lines'),color:'#1a5fd6',weight:7,opacity:.5,interactive:false}).addTo(map):null;if(P)map.fitBounds(L.latLngBounds(P.flat()).pad(.06),{...pad(),maxZoom:15.5,animate:!still})},sync:()=>sync(true),pick:id=>{sel=id;sync(true)},dots,layers,fitAll(){const L2=o.list();map.closePopup();map.fitBounds(L.latLngBounds(L2.map(d=>d.at)).pad(.08),{...pad(),maxZoom:15.5})},ring(p,r,move){ring?.remove();ring=L.circle(p,{radius:r*1000,color:'#1a5fd6',weight:2,dashArray:'5 5',fillOpacity:.05,interactive:false}).addTo(map);if(move)map.fitBounds(L.latLng(p).toBounds(r*2100))},unring(){ring?.remove();ring=null},open(id){const d=byId.get(id);open(d);see(d.at,.8)},
   // What is selected and how it relates to its surroundings: a circle, lines to the closest stations, and everything outside it dimmed
   focus(at,r,x){rel?.remove();rel=null;near=x?.near||null;if(at){rel=L.layerGroup([L.circle(at,{radius:r*1000,color:'#1a5fd6',weight:1.5,dashArray:'5 5',fillColor:'#1a5fd6',fillOpacity:.05,interactive:false})]);for(const s of x.stops||[]){L.polyline([at,s.at],{color:s.fu?'#506078':'#101a2b',weight:2,dashArray:s.fu?'2 6':'1 5',interactive:false}).addTo(rel);L.circleMarker(s.at,{radius:6,color:'#101a2b',weight:3,fillColor:'#fff',fillOpacity:1,interactive:false}).bindTooltip(`<b>${s.n}</b> ${far(s.km)}`,{permanent:true,direction:s.at[1]>at[1]?'right':'left',className:'stag',offset:[s.at[1]>at[1]?8:-8,0]}).addTo(rel)}rel.addTo(map)}sync(true)},
   // One line stands out and the rest fade. on(at) says which stations belong to it.
@@ -90,7 +95,7 @@ function build(L,el,o){
  for(const b of o.boxes||[])L.rectangle(b,{color:'#1a5fd6',weight:2,dashArray:'6 5',fillColor:'#1a5fd6',fillOpacity:.05,interactive:false}).addTo(map);
   document.fonts?.ready.then(()=>{if(el.isConnected)names()});sync();layers();dots();o.ready?.(api);
  geoData().then(J=>{if(!el.isConnected)return;const cls={},isles=[];let shore;
-  for(const {k,n,p} of J){if(k==='w')shore=p;else if(k==='i')isles.push(p);else{(cls[k]=cls[k]||[]).push(p);lines.push({k,n:n.replace(/^Macdonald[-–]Cartier Freeway/,'Highway 401').replace(/ (Express|Collectors?)$/,''),p,bb:L.latLngBounds(p)})}}
+  for(const {k,n,p} of J){if(k==='w')shore=p;else if(k==='i')isles.push(p);else{(cls[k]=cls[k]||[]).push(p);lines.push({k,n:plain(n),p,bb:L.latLngBounds(p)})}}
   const rank='mpstr';lines.sort((a,b)=>rank.indexOf(a.k)-rank.indexOf(b.k));
   if(shore)L.polygon([[...shore,...FARSHORE],...isles],{stroke:false,fillOpacity:1,fillColor:WATER,interactive:false,smoothFactor:1}).addTo(map);
   for(const k in cls)roads[k]=L.polyline(cls[k],{interactive:false,smoothFactor:1.2});

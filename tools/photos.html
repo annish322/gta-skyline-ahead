@@ -1,0 +1,8 @@
+<!doctype html><meta charset="utf-8"><base href="/"><title>Smaller photos</title><p id="p">Working…</p>
+<script type="module">
+// Makes a smaller copy of each photo for cards and phones: 800 pixels wide at most. Widths must match img() in core.js.
+import {PHOTOS} from './data.js';
+const R=window.R={n:0,skip:[],err:[]},load=async u=>{const i=new Image();i.src=u;await i.decode();return i},put=async(n,c,q)=>{const b=await new Promise(r=>c.toBlob(r,'image/webp',q)),r=await fetch('/save?n='+n,{method:'POST',body:b});if(!r.ok)throw Error(n);return b},draw=(i,w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d',{willReadFrequently:true});g.imageSmoothingQuality='high';g.drawImage(i,0,0,w,h);return c};
+for(const f of Object.keys(PHOTOS))try{const i=await load(`img/${f}.jpg`);const w=Math.min(800,i.naturalWidth);if(i.naturalWidth<=700){R.skip.push(f);continue}await put(f,draw(i,w,Math.round(w*i.naturalHeight/i.naturalWidth)),.74);R.n++}catch(e){R.err.push(f+' '+e.message)}
+R.end=1;document.querySelector('#p').textContent=JSON.stringify(R);
+</script>
