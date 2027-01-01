@@ -19,7 +19,7 @@ export const query=()=>{const p=new URLSearchParams();for(const k in F)if(F[k]&&
 export const clear=()=>Object.assign(F,BLANK),active=()=>Object.keys(BLANK).filter(k=>F[k]).length;
 const opts=(all,L,v)=>`<option value="">${all}</option>`+L.map(([k,t])=>`<option value="${k}" ${k===v?'selected':''}>${t}</option>`).join('');
 const hoodOpts=()=>opts('All',HOODS.filter(h=>!F.city||h.c===F.city).map(h=>[h.id,h.n]).sort((a,b)=>a[1].localeCompare(b[1])),F.hood);
-const range=(k,t,max,step)=>`<label class="rg">${t}<output data-o="${k}"></output><input type="range" name="${k}" min="0" max="${max}" step="${step}" value="${F[k]||0}"></label>`;
+const range=(k,t,max,step)=>`<label class="rg">${t}<output data-o="${k}"></output><input type="range" aria-label="${t}" name="${k}" min="0" max="${max}" step="${step}" value="${F[k]||0}"></label>`;
 export const statusChips=()=>`<div class="tg" role="group" aria-label="Status">${STAT.map(([k,n])=>`<button type="button" data-tog="status" data-v="${k}"><span class="st ${k}">${n}</span></button>`).join('')}</div>`;
 export const typeChips=()=>`<div class="tg" role="group" aria-label="Type">${TYPES.map(([k,n])=>`<button type="button" data-tog="type" data-v="${k}">${n}</button>`).join('')}</div>`;
 export const place=()=>`<label>Municipality<select name="city">${opts('All of the GTA',CITIES.map(c=>[c,c]),F.city)}</select></label><label>Neighbourhood<select name="hood">${hoodOpts()}</select></label>`;

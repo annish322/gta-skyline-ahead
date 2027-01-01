@@ -3,7 +3,7 @@ import {$,main,esc,num,km,far,plural,sum,status,size,FIRMS,VERIFIED} from './cor
 import {TOWERS} from './data.js';
 import {records,applications,changes,find,conflicts,why,complete,nearest,rising,OPEN,UNDECIDED,USES,REGISTRY,SRCS,STATUS,ASOF,LOADED,colour,label} from './records.js';
 import {chip,val,basis,NA,facts,day,wait,failed,link,crumbs,tbl} from './ui.js';
-import {svgMap,lineKey,transit,density,places,nearLines,wireNav,ev} from './kit.js';
+import {svgMap,lineKey,transit,density,places,nearLines,wireNav,ev,further} from './kit.js';
 import {exportRecords} from './exports.js';
 import {saveBtn} from './watch.js';
 import {enquiry} from './core.js';
@@ -52,7 +52,7 @@ ${sec(8,at?`<ul class="lst">${S.map(s=>`<li><span>${esc(s.n)} <small>${s.k}, ope
 ${sec(9,z?`<p class="big"><a href="#/neighbourhood/${encodeURIComponent('nb:'+p.area)}">${esc(p.area)}</a> had ${num(z[1])} homes in 2021 on ${z[2].toFixed(1)} km².</p><div class="mts">${[['Homes in files listed as built',num(z[3])],['Homes approved, not built',num(z[4])],['Homes under review',num(z[5])],['Homes per km², 2021',num(z[1]/z[2])]].map(([n,v])=>`<div class="mt1"><span>${n}</span><b>${v}</b></div>`).join('')}</div><p class="srcline">Homes: Census 2021. Pipeline: City of Toronto Development Pipeline, loaded ${LOADED}. Built files cover recent years only.</p>`:ct?`<p>${p.c} had ${num(ct.pop)} people and ${num(ct.homes)} homes in 2021. We hold no smaller official area for this address.</p><p class="srcline">Statistics Canada, Census 2021.</p>`:`<p>No census profile is loaded for ${p.c}.</p>`,'Neighbourhood context')}
 ${sec(10,log1.length?`${log(log1)}<p class="srcline">Differences between two loads of the municipal file.</p>`:`<p>No change recorded since ${day(C.from)}, when we began comparing loads.</p>`,'Changes in the source')}
 ${sec(11,ind.length?tbl(['Indicator','Value','How it is worked out'],ind):'<p>The record holds too few figures to work anything out.</p>','Analytical indicators')}
-</div></article>`;
+${at?further(at,p.name,'skyline'):''}</div></article>`;
   wireNav(ctx.push);$('#rx').addEventListener('click',()=>exportRecords([p],'xlsx',p.id));
   if(at){const d=.0085,M={FI:'F',AP:'A',CO:'A'};svgMap([[at[0]-d,at[1]-d*2.6],[at[0]+d,at[1]+d*2.6]],{w:1200,h:520,dots:near.map(([,x])=>({at:x.at,a:x.name,u:x.homes.v||0,s:M[x.std]||'P'})),at,rad:.5,title:'Streets, transit and planning files around '+p.name}).then(r=>{const el=$('#rm');if(el)el.innerHTML=r.svg.replace('</svg>','<path d="M600 260l-13-26a14.5 14.5 0 1 1 26 0z" fill="#1a5fd6" stroke="#1d2a3f" stroke-width="2"/></svg>')+lineKey(r.names)}).catch(()=>{const el=$('#rm');if(el)el.innerHTML='<p style="padding:20px">The map did not load.</p>'})}
   return {t:p.name,d:`${p.name}, ${p.c}. ${label(p.std)}. ${(p.d||'').slice(0,120)}`}}).catch(e=>failed(e,main))}
