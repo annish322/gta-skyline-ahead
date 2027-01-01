@@ -1,0 +1,4 @@
+// Reads a shapefile of lines or polygons and its table. Give the path without the ending. Returns [{p: table row, r: parts}]
+import fs from 'node:fs';
+export function open(f){const b=fs.readFileSync(f+'.shp'),d=fs.readFileSync(f+'.dbf'),n=d.readUInt32LE(4),h=d.readUInt16LE(8),w=d.readUInt16LE(10),F=[];for(let o=32,at=1;d[o]!==13;o+=32){F.push([d.toString('latin1',o,o+11).replace(/\0.*$/,''),at,d[o+16]]);at+=d[o+16]}
+ const rows=Array.from({length:n},(_,i)=>Object.fromEntries(F.map(([k,a,l])=>[k,d.toString('utf8',h+i*w+a,h+i*w+a+l).trim()]))),out=[];let o=100,i=0;while(o<b.length){const len=b.readUInt32BE(o+4)*2,s=o+8;if([3,5].includes(b.readInt32LE(s)%10)){const np=b.readInt32LE(s+36),nt=b.readInt32LE(s+40),P=Array.from({length:np},(_,k)=>b.readInt32LE(s+44+k*4)),q=s+44+np*4;out.push({p:rows[i],r:P.map((a,k)=>Array.from({length:(P[k+1]??nt)-a},(_,m)=>[b.readDoubleLE(q+(a+m)*16),b.readDoubleLE(q+(a+m)*16+8)]))})}o=s+len;i++}return out}

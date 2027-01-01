@@ -1,15 +1,12 @@
 // Planning areas set by the City of Toronto, written to data/planning.json: secondary plans, major transit station areas and business improvement areas.
 // node tools/atlas/planning.mjs <secondary-plans.geojson> <business-improvement-areas.geojson> <station areas .shp, without the ending>
-import fs from 'node:fs';
+import fs from 'node:fs';import {open} from './shape.mjs';
 const [,,sp,bia,shp]=process.argv,J=f=>JSON.parse(fs.readFileSync(f,'utf8')),K=[80.546,110.95];
-// Shapefile polygons and their table, read directly
-function shape(f){const b=fs.readFileSync(f+'.shp'),d=fs.readFileSync(f+'.dbf'),n=d.readUInt32LE(4),h=d.readUInt16LE(8),w=d.readUInt16LE(10),F=[];for(let o=32,at=1;d[o]!==13;o+=32){F.push([d.toString('latin1',o,o+11).replace(/\0.*$/,''),at,d[o+16]]);at+=d[o+16]}
- const rows=Array.from({length:n},(_,i)=>Object.fromEntries(F.map(([k,a,l])=>[k,d.toString('utf8',h+i*w+a,h+i*w+a+l).trim()]))),out=[];let o=100,i=0;while(o<b.length){const len=b.readUInt32BE(o+4)*2,s=o+8;if(b.readInt32LE(s)%10===5){const np=b.readInt32LE(s+36),nt=b.readInt32LE(s+40),P=Array.from({length:np},(_,k)=>b.readInt32LE(s+44+k*4)),q=s+44+np*4;out.push({p:rows[i],r:P.map((a,k)=>Array.from({length:(P[k+1]??nt)-a},(_,m)=>[b.readDoubleLE(q+(a+m)*16),b.readDoubleLE(q+(a+m)*16+8)]))})}o=s+len;i++}return out}
 const dp=(L,t)=>{if(L.length<3)return L;const [a,b]=[L[0],L.at(-1)];let m=0,k=0;const ax=a[0]*K[0],ay=a[1]*K[1],dx=b[0]*K[0]-ax,dy=b[1]*K[1]-ay,q=dx*dx+dy*dy;for(let i=1;i<L.length-1;i++){const x=L[i][0]*K[0]-ax,y=L[i][1]*K[1]-ay,d=q?Math.abs(x*dy-y*dx)/Math.sqrt(q):Math.hypot(x,y);if(d>m){m=d;k=i}}return m>t?[...dp(L.slice(0,k+1),t).slice(0,-1),...dp(L.slice(k),t)]:[a,b]};
 const ring=r=>{const m=r.length>>1;return [...dp(r.slice(0,m+1),.008).slice(0,-1),...dp(r.slice(m),.008)].map(p=>p.map(x=>+x.toFixed(5)))},area=r=>{let s=0;for(let i=0,j=r.length-1;i<r.length;j=i++)s+=r[j][0]*r[i][1]-r[i][0]*r[j][1];return Math.abs(s/2)*K[0]*K[1]};
 const outer=g=>(g.type==='Polygon'?[g.coordinates]:g.coordinates).map(p=>p[0]),pack=R=>R.filter(r=>area(r)>.0005).map(ring),tidy=s=>s.trim().replace(/Precint/,'Precinct').replace(/Shppard/,'Sheppard');
 const plans=J(sp).features.map(f=>({n:tidy(f.properties.SECONDARY_PLAN_NAME),no:f.properties.SECONDARY_PLAN_NUMBER,...(f.properties.STATUS&&f.properties.STATUS!=='None'?{s:f.properties.STATUS}:{}),p:pack(outer(f.geometry))}));
-const B=J(bia).features.map(f=>({n:tidy(f.properties.AREA_NAME),p:pack(outer(f.geometry))})),S=shape(shp);
+const B=J(bia).features.map(f=>({n:tidy(f.properties.AREA_NAME),p:pack(outer(f.geometry))})),S=open(shp);
 /* The station areas use the older NAD27 grid. Back to degrees on its own ellipsoid, then to today's datum with the published mean shift for Canada. Good to about 20 m */
 const deg=([E,N])=>{if(Math.abs(E)<181)return [E,N];const a=6378206.4,e2=.00676865799729,k=.9999,ep=e2/(1-e2),M=N/k,mu=M/(a*(1-e2/4-3*e2**2/64-5*e2**3/256)),e1=(1-Math.sqrt(1-e2))/(1+Math.sqrt(1-e2)),f1=mu+(1.5*e1-27*e1**3/32)*Math.sin(2*mu)+(21*e1**2/16-55*e1**4/32)*Math.sin(4*mu)+151*e1**3/96*Math.sin(6*mu),C=ep*Math.cos(f1)**2,T=Math.tan(f1)**2,n=a/Math.sqrt(1-e2*Math.sin(f1)**2),R=a*(1-e2)/(1-e2*Math.sin(f1)**2)**1.5,D=(E-304800)/(n*k);
  const la=f1-n*Math.tan(f1)/R*(D*D/2-(5+3*T+10*C-4*C*C-9*ep)*D**4/24),lo=-79.5*Math.PI/180+(D-(1+2*T+C)*D**3/6)/Math.cos(f1);
