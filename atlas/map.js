@@ -5,7 +5,7 @@ import {LINES,INFRA} from '../infra.js';
 import {transit,parks} from '../kit.js';
 import {load,short,files as records,shapes,set,line,point} from './data.js';
 const LIB='https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.2/dist/maplibre-gl';
-let lib;const library=()=>lib??=new Promise((ok,no)=>{document.head.append(Object.assign(document.createElement('link'),{rel:'stylesheet',href:LIB+'.css'}),Object.assign(document.createElement('script'),{src:LIB+'.js',onload:()=>ok(window.maplibregl),onerror:()=>{lib=null;no(Error('Map library'))}}))});
+let lib;export const library=()=>lib??=new Promise((ok,no)=>{document.head.append(Object.assign(document.createElement('link'),{rel:'stylesheet',href:LIB+'.css'}),Object.assign(document.createElement('script'),{src:LIB+'.js',onload:()=>ok(window.maplibregl),onerror:()=>{lib=null;no(Error('Map library'))}}))});
 
 export const GTA=[[-80.15,43.28],[-78.43,44.4]];
 export const MODE={subway:'#ffb81c',lrt:'#4da3ff',streetcar:'#ff7ec3',go:'#2fbf71',bus:'#8fe388',brt:'#22d3ee'};

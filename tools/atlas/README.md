@@ -19,6 +19,7 @@ node <repo>/tools/atlas/build.mjs <repo>
 | `jobs.json` | Toronto Employment Survey 2025, on secondary plan areas from 2017 | City of Toronto | 2025 |
 | `more.json` (made by `areas.mjs`) | Place of work status, table 98-10-0500, census tracts of work; industrial, commercial and retail land from OpenStreetMap (Overpass, `landuse=`); `parks.json`; `conservation.json` | Statistics Canada Open Licence; OpenStreetMap contributors (ODbL) | 2021 Census; January 2027 |
 | `data/planning.json` (made by `planning.mjs`) | City of Toronto: secondary plans, business improvement areas, Minister-approved major transit station areas (NAD27 grid, converted to within about 40 m) | Open Government Licence – Toronto | Loaded January 1, 2027 |
+| `data/past/` (made by `past.mjs`) | City of Toronto: cleared and active building permits, one JSON file per status and type from the datastore API; heritage shoreline evolution (shapefile) | Open Government Licence – Toronto | Permits of December 31, 2026 |
 | `../data/buildings.json` (made by `buildings.mjs`) | Buildings with a recorded style or architect; photos and licences; demolished buildings by Wikipedia category | Wikidata (CC0); Wikimedia Commons, licence kept for each photo | January 2027 |
 | `stats.json`, `names.json` | Worked out from the files above | | |
 
