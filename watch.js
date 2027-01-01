@@ -1,11 +1,11 @@
-// Saved items: tracked towers (p), growth areas (h), municipalities (c), project records (r), any area by scope (a), searches (q) and area comparisons (m). Kept in this browser only, with a copy of the
+// Saved items: tracked towers (p), growth areas (h), municipalities (c), project records (r), any area by scope (a), searches (q), area comparisons (m), networks and corridors (n), bookmarked pages (b) and simulator scenarios (s). Kept in this browser only, with a copy of the
 // record as it stood when saved, so a later visit can show what changed. Nothing is sent anywhere.
 import {TOWERS,HOODS,byId} from './data.js';
 import {ASOF} from './data/asof.js';
 import {esc,KEY,hood,status,size,due,place,plural,num,sum,upcoming,CITIES,slug,VERIFIED} from './core.js';
 
-const KEYN='gsaWatch';let mem=null;
-const blank=()=>({p:{},h:{},c:{},r:{},a:{},q:{},m:{}});export const ok={m:i=>i.split('|').length>1&&i.split('|').length<5&&i.split('|').every(x=>x==='gta'||ok.a(x)),p:i=>byId.has(i),h:i=>!!hood(i),c:i=>CITIES.includes(i),r:i=>/^[A-Z][\w.-]{3,60}$/.test(i),a:i=>/^(city|nb|dist|hood|near|line|ids):.{1,400}$/.test(i),q:i=>i.length<600};
+export const REC='raqmnbs';const KEYN='gsaWatch';let mem=null;
+const blank=()=>({p:{},h:{},c:{},r:{},a:{},q:{},m:{},n:{},b:{},s:{}});export const ok={m:i=>i.split('|').length>1&&i.split('|').length<5&&i.split('|').every(x=>x==='gta'||ok.a(x)),p:i=>byId.has(i),h:i=>!!hood(i),c:i=>CITIES.includes(i),r:i=>/^[A-Z][\w.-]{3,60}$/.test(i),a:i=>/^(city|nb|dist|hood|near|line|ids):.{1,400}$/.test(i),q:i=>i.length<600,n:i=>/^(transit|infrastructure|corridors)\/[\w.-]{1,60}$/.test(i),b:i=>/^#\/[^\s<>"]{1,600}$/.test(i),s:i=>/^at=[^\s<>"]{5,400}$/.test(i)};
 const obj=x=>x&&typeof x==='object'&&!Array.isArray(x)?x:{};
 function read(){if(mem)return mem;const o=blank();try{const j=obj(JSON.parse(localStorage.getItem(KEYN)));for(const k in o)for(const [i,v] of Object.entries(obj(j[k])))if(ok[k](i)&&v&&typeof v==='object')o[k][i]=v}catch{}return mem=o}
 function write(){try{localStorage.setItem(KEYN,JSON.stringify(mem))}catch{}dispatchEvent(new Event('watch'))}
@@ -14,7 +14,7 @@ addEventListener('storage',e=>{if(e.key===KEYN){mem=null;dispatchEvent(new Event
 const FIELDS=[['s','Status',v=>v],['h','Height',v=>v?Math.round(v)+' m':'not published'],['f','Storeys',v=>v||'not published'],['homes','Homes',v=>v?num(v):'not published'],['y','Completion year',v=>v||'not published']];
 const snapP=d=>Object.fromEntries(FIELDS.map(([k])=>[k,d[k]||0])),listOf=(k,i)=>TOWERS.filter(d=>k==='h'?d.hood===i:d.c===i),snapL=(k,i)=>Object.fromEntries(listOf(k,i).map(d=>[d.id,KEY[d.s]]));
 // Records, areas and searches remember only the date of the data they were saved from. What changed since then is read from the change log.
-export const take=(k,i,x={})=>'raqm'.includes(k)?{on:ASOF,...x}:{on:VERIFIED,v:k==='p'?snapP(byId.get(i)):snapL(k,i)};
+export const take=(k,i,x={})=>REC.includes(k)?{on:ASOF,...x}:{on:VERIFIED,v:k==='p'?snapP(byId.get(i)):snapL(k,i)};
 export const all=()=>read();
 export function put(k,i,x){if(!ok[k]?.(i))return;const f=read()[k][i]?.f;read()[k][i]={...take(k,i,x),...(f&&{f})};write()}
 // Folders are a name on each saved item, so removing the last item removes the folder
@@ -30,6 +30,9 @@ export const saveBtn=(k,i,c='btn')=>`<button class="${c} wsv" data-save="${k}:${
 export const refresh=(root=document)=>root.querySelectorAll('[data-save]').forEach(b=>{const [k,...i]=b.dataset.save.split(':'),on=has(k,i.join(':'));b.setAttribute('aria-pressed',on);b.textContent=LABEL(on)});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-save]');if(b){const [k,...i]=b.dataset.save.split(':');toggle(k,i.join(':'))}});
 addEventListener('watch',()=>refresh());
+// A bookmark keeps the address of the page as it stands, filters included, and its title
+const page=()=>location.hash||'#/',marks=()=>document.querySelectorAll('[data-bm]').forEach(b=>{const on=has('b',page());b.setAttribute('aria-pressed',on);b.textContent=on?'Bookmarked':'Bookmark'});
+document.addEventListener('click',e=>{if(e.target.closest('[data-bm]')){const i=page();has('b',i)?drop('b',i):put('b',i,{name:document.title.split(' | ')[0].split(' · ')[0]})}});for(const t of ['watch','hashchange','page'])addEventListener(t,marks);
 
 // What differs between the saved copy and today's records
 export function changed(k,i,was){if(k==='p'){const d=snapP(byId.get(i));return FIELDS.filter(([f])=>(was[f]||0)!==d[f]).map(([f,n,t])=>`${n}: ${t(was[f])}, now ${t(d[f])}`)}
