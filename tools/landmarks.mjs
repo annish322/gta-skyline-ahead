@@ -1,0 +1,32 @@
+// Builds 3d/marks.json: the mapped parts of each landmark (outline, heights, roof shape, colours) from OpenStreetMap, ODbL.
+// Run `node tools/landmarks.mjs` from the site folder. Pass a saved Overpass answer as the first argument to work offline.
+import fs from 'node:fs';
+const LA=43.6532,LO=-79.3832,KX=111320*Math.cos(LA*Math.PI/180),KY=110950;
+// id, where, how far to look, and the name of the mapped building whose parts are used
+const L=[['old-city-hall',43.6525,-79.3817,75,/^Old City Hall/],['rom',43.6679,-79.3947,110,/^Royal Ontario Museum/],['royal-york',43.6460,-79.3815,80,/^Fairmont Royal York/],['casa-loma',43.67806,-79.40944,60,/^Casa Loma$/],['gooderham',43.64837,-79.37428,25,/^Gooderham/],['legislature',43.6624,-79.3916,100,/^Ontario Legislative/],
+['st-james',43.65056,-79.37389,55,/St\. James/],['st-michael',43.655,-79.377,55,/Michael's Cathedral/],['university-college',43.66278,-79.39556,90,/^University College$/],['convocation',43.6607,-79.3954,40,/^Convocation/],['transfiguration',43.8943,-79.3712,200,/Transfiguration/],['st-lawrence-market',43.6489,-79.3717,70,/^St\. Lawrence Market South/],['st-lawrence-hall',43.6503,-79.3722,40,/^St\. Lawrence Hall/],['ago',43.6536,-79.3928,90,/^Art Gallery of Ontario/],
+['commerce-north',43.6484,-79.3793,50,/^Commerce Court North/],['canada-life',43.6517,-79.3875,60,/^Canada Life/],['osgoode',43.6520,-79.3859,90,/^Osgoode Hall/],['robarts',43.66444,-79.39944,80,/^(Robarts Library|Thomas Fisher|Claude T)/],['princes-gates',43.63472,-79.40944,70,/^Princes/],['mississauga-civic',43.5888,-79.6445,120,/Civic Centre|City Hall/],['brampton-city-hall',43.6849,-79.7593,100,/^Brampton City Hall/],['cinesphere',43.6278,-79.4181,60,/Cinesphere/]];
+const NAMES={lightgrey:0xd3d3d3,lightgray:0xd3d3d3,grey:0x9a9a98,gray:0x9a9a98,darkgrey:0x6f6f6f,darkgray:0x6f6f6f,white:0xf0efeb,brown:0x8a5a3f,beige:0xd9cdb0,green:0x6f9b88,red:0xa2483a,black:0x26282b,silver:0xbfc2c4,buff:0xd2b98c,navy:0x24324f,bronze:0x7d5f3a,lightslategray:0x778899,yellow:0xd9bf7c};
+const MATS={copper:0x7f9f90,sandstone:0xb98d6c,stone:0xc4b596,limestone:0xcfc2a6,brick:0xa05a44,concrete:0xbcb7ac,glass:0x8fb0c2,metal:0xaeb4b8,slate:0x5d646b,gold:0xd6a84a,tar_paper:0x55565a,gravel:0x9a978f,grass:0x7e9660};
+const hex=(c,m)=>{c=(c||'').split(';')[0].trim().toLowerCase();if(/^#[0-9a-f]{6}$/.test(c))return parseInt(c.slice(1),16);return NAMES[c]??MATS[(m||'').split(';')[0]]??-1};
+const ROOF={flat:0,skillion:1,pyramidal:2,dome:3,gabled:4,hipped:5,round:6,onion:7,mansard:8};
+const J={elements:[]},rest=ms=>new Promise(r=>setTimeout(r,ms));
+// Small questions, one after another, so the free service is not overloaded
+if(process.argv[2])J.elements=JSON.parse(fs.readFileSync(process.argv[2],'utf8')).elements;else for(let i=0;i<L.length;i+=6){
+ const q='[out:json][timeout:25];('+L.slice(i,i+6).map(([,a,b,r])=>['building','building:part'].map(k=>`way(around:${r},${a},${b})["${k}"];relation(around:${r},${a},${b})["${k}"];`).join('')).join('')+');out body geom;';
+ for(let n=0;;n++){const r=await fetch('https://overpass.kumi.systems/api/interpreter',{method:'POST',headers:{'User-Agent':'map-build-script/1.0','Content-Type':'application/x-www-form-urlencoded'},body:'data='+encodeURIComponent(q)}).catch(e=>({status:e.message}));if(r.ok){J.elements.push(...(await r.json()).elements);break}if(n>2)throw Error('OpenStreetMap did not answer: '+r.status);await rest(5000)}await rest(1000)}
+if(process.env.SAVE)fs.writeFileSync(process.env.SAVE,JSON.stringify(J));
+// An outline can be cut into several ways, so join them end to end
+const join=W=>{const o=[...W.shift()];while(W.length){const e=o.at(-1),i=W.findIndex(w=>[w[0],w.at(-1)].some(q=>q.lat===e.lat&&q.lon===e.lon));if(i<0)break;const w=W.splice(i,1)[0];o.push(...(w[0].lat===e.lat&&w[0].lon===e.lon?w:[...w].reverse()).slice(1))}return o};
+const E=J.elements.map(e=>{const g=e.geometry||(e.members?.some(m=>m.role==='outer'&&m.geometry)?join(e.members.filter(m=>m.role==='outer'&&m.geometry).map(m=>m.geometry)):null);if(!g||g.length<4)return null;const p=g.slice(0,-1).map(q=>[(q.lon-LO)*KX,-(q.lat-LA)*KY]);return {t:e.tags||{},p,id:e.type+e.id}}).filter(Boolean);
+const mid=p=>[p.reduce((s,q)=>s+q[0],0)/p.length,p.reduce((s,q)=>s+q[1],0)/p.length],inside=(p,[x,z])=>{let c=false;for(let i=0,j=p.length-1;i<p.length;j=i++)if((p[i][1]>z)!==(p[j][1]>z)&&x<(p[j][0]-p[i][0])*(z-p[i][1])/(p[j][1]-p[i][1])+p[i][0])c=!c;return c},area=p=>Math.abs(p.reduce((s,q,i)=>{const r=p[(i+1)%p.length];return s+q[0]*r[1]-r[0]*q[1]},0))/2;
+const flat=p=>p.flatMap(q=>q.map(v=>Math.round(v*10))),m=v=>v==null?null:parseFloat(v),out={};
+for(const [id,a,b,r,re] of L){const o=E.filter(e=>re.test(e.t.name||'')&&e.t.building).filter(e=>{const [x,z]=mid(e.p);return Math.hypot(x-(b-LO)*KX,z+(a-LA)*KY)<r+40});if(!o.length){console.log('no outline:',id);continue}
+ const P=[];for(const e of E){if(!e.t['building:part']&&!e.t.height||o.includes(e)&&!e.t['building:part']||e.t['building:part']==='no')continue;const c=mid(e.p),q=e.p[0].map((v,i)=>v+(c[i]-v)*.1);if(!o.some(k=>inside(k.p,c)||inside(k.p,q)))continue;const h=m(e.t.height)??(m(e.t['building:levels'])||0)*3.5;if(h<1.2||area(e.p)<.4)continue;P.push({e,h})}
+ for(const k of o)if(!P.some(({e})=>inside(k.p,mid(e.p)))){const h=m(k.t.height)??(m(k.t['building:levels'])||0)*3.5;if(h)P.push({e:k,h})}
+ if(!P.length){console.log('no heights:',id);continue}
+ // Where the named outline is itself a part (a tower on a base), the ground-level parts are footprint too
+ const F=[...o,...o.some(k=>k.t['building:part'])?P.filter(q=>!m(q.e.t.min_height)).map(q=>q.e):[]];out[id]={o:F.map(k=>flat(k.p)),p:P.map(({e,h})=>{// A dome with no recorded roof height is drawn as half a ball
+ const t=e.t,s=ROOF[(t['roof:shape']||'flat').split(';')[0]]??0,rh=s?Math.min(h-(m(t.min_height)||0),m(t['roof:height'])??(s===3?Math.sqrt(area(e.p)/Math.PI):3)):0;return [h,m(t.min_height)||(m(t['building:min_level'])||0)*3.5,s,rh,s===1?Math.round(m(t['roof:direction'])||0):t['roof:orientation']==='across'?1:0,hex(t['building:colour'],t['building:material']),hex(t['roof:colour'],t['roof:material']),/glass/.test(t['building:material']||'')?1:/metal|steel/.test(t['building:material']||'')?2:0,flat(e.p)]})};
+ console.log(id,out[id].p.length,'parts, tallest',Math.max(...out[id].p.map(q=>q[0])))}
+fs.writeFileSync('3d/marks.json',JSON.stringify(out));console.log((fs.statSync('3d/marks.json').size/1024).toFixed(0)+' KB');

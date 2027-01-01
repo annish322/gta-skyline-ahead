@@ -1,3 +1,4 @@
+import {ARCH} from './architecture.js';
 import {PROJECTS,BUILT} from './projects.js';
 // Every tower, neighbourhood, photo and station on the site. Figures come from the source linked on each tower.
 const U='https://urbantoronto.ca/news/',S=U+'2025/08/torontos-tallest-supertalls-shaping-skyline.59170',W='https://en.wikipedia.org/wiki/List_of_tallest_buildings_in_',WT=W+'Toronto',WM=W+'Mississauga';
@@ -224,6 +225,7 @@ export const TOWERS=[
 const HOMES={united:743,'forma-east':864,'forma-west':1404,'q-tower':1024,skytower:958,'queen-church':445,'church-241':591,'8-elm':819,'college-park':2342,'bloor-19':1300,bourne:592,roehampton:599,'yonge-4800':498,ex4:672,m4:940,oro:614,'7central':1831,'markham-9441':1086,uc7:758,anderson:395,heritage:5146};
 const RENT=['church-241','bourne','roehampton','yonge-4800','anderson'],MULTI={'college-park':[3,'65, 75 and 96 storeys'],'7central':[3,'40 to 55 storeys'],'markham-9441':[3,'15, 35 and 39 storeys'],heritage:[13,'8 to 44 storeys']};
 for(const d of TOWERS){
+ const A=ARCH[d.id];if(A&&!d.r)[d.r,d.sty,d.mat,d.ru]=[A[0],A[1],A[2],'https://en.wikipedia.org/wiki/'+A[3]];
  if(HOMES[d.id])d.homes=HOMES[d.id];if(RENT.includes(d.id))d.ten='Rental';if(MULTI[d.id])[d.tw,d.rng]=MULTI[d.id];
  if(!d.t)d.t=(d.type==='Office'?'Office tower':d.type==='Hotel'?'Hotel tower':d.type==='Mixed-use'?'Mixed-use tower':'Residential tower')+' finished in '+d.y+'.';
  // How firm it is: built, dated (rising, completion year published), rising (no year), approved, proposal

@@ -35,29 +35,38 @@ const patch=(m,frag,seed,head='')=>{m.customProgramCacheKey=()=>frag+head;m.onBe
  s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vW;varying vec3 vN;'+(seed?'varying vec2 vS;':'')+'uniform float uNight,uTime,uHeat;uniform vec3 uHaze,uSky,uSun,uSunCol,uPaved;uniform sampler2D uMap;float hs(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hs(i),hs(i+vec2(1,0)),f.x),mix(hs(i+vec2(0,1)),hs(i+vec2(1,1)),f.x),f.y);}'+head).replace('#include <emissivemap_fragment>',frag+'\n#include <emissivemap_fragment>')};return m};
 
 /* Facades. aS.x holds the material class plus a random fraction; aS.y the building's height.
-   0 brick with punched windows, 1 concrete slabs with balconies, 2 curtain-wall glass, 3 dark steel and glass, 4 stone or metal grid, 5 plain. */
-export const BRICK=0,SLAB=1,GLASS=2,STEEL=3,GRID=4,PLAIN=5;
+   0 brick with punched windows, 1 concrete slabs with balconies, 2 curtain-wall glass, 3 dark steel and glass, 4 stone or metal grid, 5 plain, 6 older masonry with arched windows and no shopfronts. */
+export const BRICK=0,SLAB=1,GLASS=2,STEEL=3,GRID=4,PLAIN=5,OLD=6;
 // Heights as colour: low to high, readable without relying on red against green
 export const RAMP=[[0,0x34507d],[30,0x3f7fa6],[75,0x4fb0a5],[125,0xa7cf7a],[175,0xf2d160],[240,0xf08a45],[300,0xd1453f]];
 const rampGLSL=`vec3 heat(float h){vec3 c=vec3(${new THREE.Color(RAMP[0][1]).toArray().map(v=>v.toFixed(4))});${RAMP.slice(1).map(([h,x],i)=>`c=mix(c,vec3(${new THREE.Color(x).toArray().map(v=>v.toFixed(4))}),smoothstep(${RAMP[i][0]}.,${h}.,h));`).join('')}return c;}`;
-const box='float bx(vec2 f,float a,float b,float c,float d){return step(a,f.x)*step(f.x,b)*step(c,f.y)*step(f.y,d);}';
+// A window opening with edges softened to one pixel, so distant walls do not shimmer
+const box='vec2 pw;float bx(vec2 f,float a,float b,float c,float d){vec2 w=pw*.5;return smoothstep(a-w.x,a+w.x,f.x)*(1.-smoothstep(b-w.x,b+w.x,f.x))*smoothstep(c-w.y,c+w.y,f.y)*(1.-smoothstep(d-w.y,d+w.y,f.y));}';
 export const facade=(opt,lit)=>patch(new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide,...opt}),`{
  vec3 V=normalize(cameraPosition-vW);float cls=floor(vS.x+.001),sd=fract(vS.x),top=vS.y;vec3 wall=diffuseColor.rgb;
  if(abs(vN.y)<.5){
   float u=dot(vW.xz,vec2(-vN.z,vN.x)),y=vW.y,avg=.3,shine=.1,glow=.34;vec2 sz=vec2(3.4,3.2);
-  if(cls>4.5)avg=0.;else if(cls>3.5){sz=vec2(3.,3.9);avg=.42;shine=.18;glow=.24;}else if(cls>2.5){sz=vec2(1.6,3.8);avg=.62;shine=.24;glow=.2;}else if(cls>1.5){sz=vec2(1.6,3.8);avg=.78;shine=.36;glow=.2;}else if(cls>.5){sz=vec2(6.4,2.95);avg=.44;shine=.2;glow=.32;}
-  vec2 q=vec2(u,y)/sz,c=floor(q),f=fract(q);float w=max(fwidth(q.x),fwidth(q.y)),k=1.-smoothstep(.28,1.1,w),pane=0.;vec3 tone=wall;
-  if(cls<.5){pane=bx(f,.27,.73,.3,.82);float course=1.-smoothstep(.1,.5,fwidth(y)/.3);tone*=1.-.1*course*step(.78,fract(y/.3));tone*=1.+.22*bx(f,.23,.77,.24,.3)*k;}
-  else if(cls<1.5){float slab=step(f.y,.1),bal=step(.5,hs(vec2(c.x,floor(sd*97.))));pane=(1.-slab)*step(.05,f.x)*step(f.x,.95)*mix(step(.34,f.y),1.,bal);tone*=1.+.1*slab*k;tone=mix(tone,tone*mix(1.,.6,step(.44,f.y)),bal*(1.-slab)*k*.7);pane*=mix(1.,.8,bal);}
-  else if(cls<3.5)pane=step(.08,f.x)*step(.2,f.y);
-  else if(cls<4.5)pane=bx(f,.24,.76,.2,.86);
+  if(cls>5.5){sz=vec2(2.9,4.4);avg=.22;shine=.08;glow=.3;}else if(cls>4.5)avg=0.;else if(cls>3.5){sz=vec2(3.,3.9);avg=.42;shine=.18;glow=.24;}else if(cls>2.5){sz=vec2(1.6,3.8);avg=.62;shine=.24;glow=.2;}else if(cls>1.5){sz=vec2(1.6,3.8);avg=.78;shine=.36;glow=.2;}else if(cls>.5){sz=vec2(6.4,2.95);avg=.44;shine=.2;glow=.32;}
+  vec2 q=vec2(u,y)/sz,c=floor(q),f=fract(q);float w=max(fwidth(q.x),fwidth(q.y)),deep=0.,k=1.-smoothstep(.28,1.1,w),pane=0.;vec3 tone=wall;pw=min(fwidth(q)+1e-4,.5);float fy=fwidth(y);
+  if(cls>1.5&&cls<3.5)k=mix(min(k,1.-smoothstep(.12,.45,w)),k,min(uNight,1.));// By day, fine glazing bars blur sooner than windows in a wall
+  // Window detail is worked out only where it is near enough to show
+  if(k<=0.){if(cls>1.5&&cls<2.5)tone=mix(mix(vec3(.10,.125,.145),wall*.5,.55),mix(wall,vec3(.62,.66,.69),.6)*(fract(sd*17.)<.4?1.15:.75),.1);}
+  else if(cls>5.5){float ar=.84-1.5*(f.x-.5)*(f.x-.5)/.2;pane=bx(f,.34,.66,.2,min(.84,ar));deep=.34;tone*=mix(1.,.93+.14*hs(floor(vec2(u/.9,y/.45))),1.-smoothstep(.2,.8,fy/.45));tone*=1.-.16*smoothstep(.965,.985,f.y)*k;tone*=1.+.16*bx(f,.29,.71,.14,.2)*k;}
+  else if(cls<.5){deep=.16;pane=bx(f,.27,.73,.3,.82);float course=1.-smoothstep(.1,.5,fy/.3);tone*=1.-.1*course*step(.78,fract(y/.3));tone*=1.+.22*bx(f,.23,.77,.24,.3)*k;}
+  else if(cls<1.5){float slab=step(f.y,.1),bal=step(.5,hs(vec2(c.x,floor(sd*97.))));pane=bx(f,.05,.95,mix(.34,.1,bal),1.1);deep=.3*bal;tone*=1.+.1*slab*k;tone=mix(tone,tone*mix(1.,.6,step(.44,f.y)),bal*(1.-slab)*k*.7);pane*=mix(1.,.8,bal);}
+  else if(cls<3.5){float v=fract(sd*17.);pane=bx(f,.07,1.1,cls>2.5?.24:v<.4?.1:v<.75?.3:.2,1.1);if(cls<2.5){float mul=mix(.1,1.-smoothstep(.07,.07+pw.x,f.x),k);tone=mix(mix(vec3(.10,.125,.145),wall*.5,.55),mix(wall,vec3(.62,.66,.69),.6)*(v<.4?1.15:.75),mul);}}
+  else if(cls<4.5){pane=bx(f,.24,.76,.2,.86);deep=.2;}
   // Street level of larger buildings is mostly shopfront; the last metre is a parapet
-  float shop=step(y,4.6)*step(12.,top)*step(cls,4.5),cap=step(top-1.3,y)*step(12.,top);pane=mix(pane,step(.04,f.x)*step(y,3.9)*step(.5,y),shop)*(1.-cap);tone*=1.+.12*cap;
-  vec3 pan=mix(vec3(.075,.095,.115),wall*.42,step(1.5,cls)*step(cls,2.5));pan=mix(pan,vec3(.03,.026,.022),step(2.5,cls)*step(cls,3.5));pan*=.75+.5*hs(c+sd*31.);
-  diffuseColor.rgb=mix(mix(tone,pan,avg*.8),mix(tone,pan,pane),k)*(.62+.38*smoothstep(0.,30.,y));
+  float shop=step(y,4.6)*step(12.,top)*step(cls,4.5),cap=step(top-1.3,y)*step(12.,top);pane=mix(pane,step(.04,f.x)*step(y,3.9)*step(.5,y),shop)*(1.-cap);deep*=1.-shop;
+  // Windows sit back from the wall: the head and the side away from the sun fall in shadow
+  float side=dot(uSun.xz,vec2(-vN.z,vN.x)),face=max(dot(uSun,vN),.12),hd=clamp(deep*uSun.y/face/sz.y*1.3,0.,.4),sd2=clamp(deep*abs(side)/face/sz.x*1.3,0.,.3);float edge=side>0.?f.x+sd2:1.-f.x+sd2;float hide=deep*k>0.?max(smoothstep(.84-hd,.86-hd,f.y),smoothstep(.72,.75,edge))*pane*k*(1.-.6*min(uNight,1.)):0.;
+  // Tall buildings have a louvred service floor every so often
+  float mech=step(110.,top)*step(.5,cls)*step(cls,4.5)*step(mod(c.y+floor(sd*23.),23.),.5)*step(12.,c.y);pane*=1.-mech;tone=mix(tone,tone*(.74+.14*step(.5,fract(y*1.6))*k),mech);tone*=1.+.12*cap;
+  vec3 pan=mix(vec3(.075,.095,.115),wall*.42,step(1.5,cls)*step(cls,2.5));pan=mix(pan,vec3(.03,.026,.022),step(2.5,cls)*step(cls,3.5));pan*=mix(1.,.75+.5*hs(c+sd*31.),k);
+  diffuseColor.rgb=mix(mix(tone,pan,avg*.8),mix(tone,pan,pane),k)*(1.-.45*hide)*(.62+.38*smoothstep(0.,30.,y));
   // Each pane leans very slightly, so a glass wall breaks the sky up instead of mirroring it as one sheet
   vec3 nn=normalize(vN+k*(vec3(hs(c+7.1),hs(c+3.7),hs(c+9.3))-.5)*.05),r=reflect(-V,nn);float fr=pow(1.-clamp(dot(V,nn),0.,1.),4.);
-  vec3 rf=mix(uHaze*.42,mix(uHaze,uSky,clamp(r.y*1.6,0.,1.)),smoothstep(-.12,.1,r.y+.04*hs(floor(vec2(u/19.,sd*9.)))));float g=mix(avg,pane,k);
+  vec3 rf=mix(uHaze*.42,mix(uHaze,uSky,clamp(r.y*1.6,0.,1.)),smoothstep(-.12,.1,r.y+.04*hs(floor(vec2(u/19.,sd*9.)))));float g=mix(avg,pane,k)*(1.-.72*hide);
   totalEmissiveRadiance+=g*rf*(shine+fr*(.35+shine));totalEmissiveRadiance+=g*uSunCol*pow(max(dot(r,uSun),0.),180.)*shine*5.;
   vec2 room=vec2(floor(c.x/(cls>1.5?4.:1.)),c.y);float on=step(1.-glow*(.45+sd*.9),hs(room+floor(vN.xz*7.+.37)*13.+floor(sd*991.)));
   vec3 lamp=mix(vec3(1.,.72,.4),vec3(.86,.92,1.),step(.62,hs(vec2(sd*91.,3.))));

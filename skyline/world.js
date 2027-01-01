@@ -7,8 +7,9 @@ import {geoMain,geoLanes,FARSHORE} from '../map.js';
 import {parks,transit} from '../kit.js';
 import {LINES} from '../infra.js';
 import {LIGHT,SKYR,U,GLASS,SLAB,GRID,facade,plan,lake,landMat,grass,roadMat,skyMat,cars,beacons} from './look.js';
-import {extrude,crown,material,trackedMaterial,mid,areaOf,HOUSES} from './shape.js';
-import {MARKS,CUSTOM,cladding,restyle,landmarks} from './landmarks.js';
+import {extrude,crown,material,trackedMaterial,mid,areaOf,house} from './shape.js';
+import {parts,coverage} from './roofs.js';
+import {MARKS,TINTS,CUSTOM,cladding,restyle,landmarks} from './landmarks.js';
 
 export const TINT={F:0xc3d2ea,C:0xf0a13a,A:0x3fc4a2,P:0xb98ae6},KEY=d=>d.s===DONE_S?'F':d.s===BUILD_S?'C':d.s===OK_S?'A':'P';
 const LA=43.6532,LO=-79.3832,KX=111320*Math.cos(LA*Math.PI/180),KY=110950;
@@ -28,7 +29,7 @@ export let renderer;let world;const getJson=f=>fetch(f).then(r=>{if(!r.ok)throw 
 const step=(k,t)=>dispatchEvent(new CustomEvent('skyline-step',{detail:[k,t]}));
 export const getWorld=()=>world??=build().catch(e=>{world=null;throw e});
 async function build(){
- const [CITY,geo,TR]=await Promise.all([getJson('3d/core.json'),geoMain(),transit().catch(()=>({lines:{},st:[]}))]);
+ const [CITY,ML,geo,TR]=await Promise.all([getJson('3d/core.json'),getJson('3d/marks.json').catch(()=>({})),geoMain(),transit().catch(()=>({lines:{},st:[]}))]);
  if(!renderer){renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});canvasGuard(renderer.domElement);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=false;renderer.toneMapping=THREE.ACESFilmicToneMapping}
  // Only what the first view needs is waited for. Parks, small streets and tall buildings outside downtown are fetched next and added as they arrive
  const soon=(f,n=4)=>f().catch(e=>n?new Promise(r=>setTimeout(r,4000)).then(()=>soon(f,n-1)):(console.warn('Part of the city did not load',e),null)),later=[soon(parks),soon(geoLanes),soon(()=>getJson('3d/far.json'))];
@@ -38,7 +39,7 @@ async function build(){
  const dg=new THREE.SphereGeometry(SKYR,16,160);dg.setAttribute('color',new THREE.Float32BufferAttribute(new Float32Array(dg.attributes.position.count*3),3));
  const dome=new THREE.Mesh(dg,skyMat());dome.renderOrder=-100;dome.frustumCulled=false;scene.add(dome);
  const hemi=new THREE.HemisphereLight(),sun=new THREE.DirectionalLight();sun.castShadow=true;Object.assign(sun.shadow.camera,{left:-2700,right:2700,top:2500,bottom:-2500,near:100,far:7000});const SM=innerWidth<900?2048:4096;sun.shadow.mapSize.set(SM,SM);sun.shadow.bias=-.0006;sun.shadow.normalBias=1.5;scene.add(hemi,sun,sun.target);
- const w=W={scene,mats,dome,hemi,sun,at:[0,0],tiles:new Map(),busy:0,index:new Set(CITY.tiles),wake:null,
+ const over=coverage(ML),w=W={over,scene,mats,dome,hemi,sun,at:[0,0],tiles:new Map(),busy:0,index:new Set(CITY.tiles),wake:null,
   aim(){const [x,z]=w.at,s=w.sunAt||LIGHT.day.at;sun.target.position.set(x,0,z);sun.position.set(x+s[0],s[1],z+s[2]);sun.target.updateMatrixWorld();renderer.shadowMap.needsUpdate=true}};
  /* Ground is painted in a fixed order without depth, so nothing flickers however far away it is seen from */
  const paint=(m,o)=>{m.renderOrder=o;for(const k of [m.material].flat()){k.depthTest=false;k.depthWrite=false}m.receiveShadow=true;m.frustumCulled=o>-90&&m.frustumCulled;scene.add(m);return m};
@@ -68,7 +69,7 @@ async function build(){
  /* Buildings. Context first, tracked projects on top */
  const dec=(r,ox,oz)=>{const p=[];let x=0,z=0;for(let i=3;i<r.length;i+=2){x+=r[i];z+=r[i+1];p.push([ox+x/2,oz+z/2])}return p};
  const vol=(r,ox,oz)=>{const p=dec(r,ox,oz),h=r[0],[x,z]=mid(p);return {p,h,b:r[1],H:h,...material(h,areaOf(p),x,z)}};
- const ids=new Set(TOWERS.map(d=>d.id)),tagged={},read=T=>{const tall=new Map();for(const [k,L] of Object.entries(T)){const [i,j]=k.split(',').map(Number),out=[];for(const r of L){const v=vol(r,i*TILE,j*TILE);if(r[2]&&ids.has(r[2])){(tagged[r[2]]??=[]).push(v)}else{const q=restyle(v);if(q)out.push(q)}}tall.set(k,out)}return tall},tall=read(CITY.tall);
+ const ids=new Set(TOWERS.map(d=>d.id)),tagged={},read=T=>{const tall=new Map();for(const [k,L] of Object.entries(T)){const [i,j]=k.split(',').map(Number),out=[];for(const r of L){const v=vol(r,i*TILE,j*TILE);if(r[2]&&ids.has(r[2])){(tagged[r[2]]??=[]).push(v)}else if(!over(...mid(v.p))){const q=restyle(v);if(q)out.push(q)}}tall.set(k,out)}return tall},tall=read(CITY.tall);
  const site=new Map(TOWERS.map(d=>[d.id,cladding(d.id)||(d.s===DONE_S?trackedMaterial(d):{k:GLASS,c:[.8,.8,.8],s:.6})]));for(const [id,L] of Object.entries(tagged)){const top=Math.max(...L.map(v=>v.h));tagged[id]=L.map(v=>({...v,...site.get(id),H:top}))}
  // Where a tracked project has no mapped shape yet, whatever is mapped there now is left out, so the new tower stands alone
  const grid=new Map();for(const d of TOWERS)if(!tagged[d.id]){const [x,z]=xz(d.at),k=Math.floor(x/100)+','+Math.floor(z/100);(grid.get(k)||grid.set(k,[]).get(k)).push([x,z])}
@@ -88,10 +89,10 @@ async function build(){
  const quad=(a,b,c,d)=>[[a,b,c],[a,c,d]],h=.5,walls=y=>[...quad([-h,0,h],[h,0,h],[h,y,h],[-h,y,h]),...quad([h,0,-h],[-h,0,-h],[-h,y,-h],[h,y,-h]),...quad([h,0,h],[h,0,-h],[h,y,-h],[h,y,h]),...quad([-h,0,-h],[-h,0,h],[-h,y,h],[-h,y,-h])];
  const E=.66,HOUSE=unit([...walls(E),[[h,E,h],[h,E,-h],[h,1,0]],[[-h,E,-h],[-h,E,h],[-h,1,0]],...quad([-h,E,h],[h,E,h],[h,1,0],[-h,1,0]),...quad([h,E,-h],[-h,E,-h],[-h,1,0],[h,1,0])]),BOX=unit([...walls(1),...quad([-h,1,h],[h,1,h],[h,1,-h],[-h,1,-h])]),TREE=new THREE.IcosahedronGeometry(1,0);
  const M=new THREE.Matrix4(),Q=new THREE.Quaternion(),UP=new THREE.Vector3(0,1,0),V=new THREE.Vector3(),Z=new THREE.Vector3(),kol=new THREE.Color();
- const many=(geo,L,to)=>{if(!L.length)return;const g=geo.clone(),s=new Float32Array(L.length*2),m=new THREE.InstancedMesh(g,ctx,L.length);L.forEach(([x,z,a,b,t,y],i)=>{const r=Math.abs(Math.sin(x*12.9898+z*78.233)*43758.5453)%1;s[i*2]=y>=13&&r>.5?SLAB+r*.9:a*b>1400&&y<13?GRID+r*.9:r*.95;s[i*2+1]=y;M.compose(V.set(x,0,z),Q.setFromAxisAngle(UP,-t*Math.PI/180),Z.set(a,y,b));m.setMatrixAt(i,M);const c=a*b>1400?material(y,a*b,x,z).c:HOUSES[Math.floor(r*9973)%HOUSES.length];m.setColorAt(i,kol.setRGB(...c))});g.setAttribute('aS',new THREE.InstancedBufferAttribute(s,2));m.castShadow=m.receiveShadow=true;m.computeBoundingSphere();to.add(m)};
+ const many=(geo,L,to)=>{if(!L.length)return;const g=geo.clone(),s=new Float32Array(L.length*2),m=new THREE.InstancedMesh(g,ctx,L.length);L.forEach(([x,z,a,b,t,y],i)=>{const r=Math.abs(Math.sin(x*12.9898+z*78.233)*43758.5453)%1;s[i*2]=y>=13&&r>.5?SLAB+r*.9:a*b>1400&&y<13?GRID+r*.9:r*.95;s[i*2+1]=y;M.compose(V.set(x,0,z),Q.setFromAxisAngle(UP,-t*Math.PI/180),Z.set(a,y,b));m.setMatrixAt(i,M);const c=a*b>1400?material(y,a*b,x,z).c:house(x,z,r);m.setColorAt(i,kol.setRGB(...c))});g.setAttribute('aS',new THREE.InstancedBufferAttribute(s,2));m.castShadow=m.receiveShadow=true;m.computeBoundingSphere();to.add(m)};
  async function tile(k){const [i,j]=k.split(',').map(Number),ox=i*TILE,oz=j*TILE,t=(await Promise.all([getJson(`3d/${i}_${j}.json`),wooded]))[0],G=new THREE.Group(),part=[...Array(4)].map(()=>({n:new THREE.Group(),h:[],b:[],p:[]})),of=(x,z)=>part[(x-ox>TILE/2?1:0)+(z-oz>TILE/2?2:0)];let X=0;const [bx,bz,bw,bl,ba,bh]=t.b;
-  for(let n=0;n<bx.length;n++){X+=bx[n];const x=ox+X/2,z=oz+bz[n]/2;if(taken(x,z))continue;let a=bw[n]/2,b=bl[n]/2,r=ba[n];if(b>a){[a,b]=[b,a];r+=90}const y=bh[n]/2;of(x,z)[y<12&&a*b<330?'h':'b'].push([x,z,a,b,r,y])}
-  for(const r of t.p){const v=vol(r,ox,oz);if(clear(v))of(...mid(v.p)).p.push(v)}await rest();
+  for(let n=0;n<bx.length;n++){X+=bx[n];const x=ox+X/2,z=oz+bz[n]/2;if(taken(x,z)||over(x,z))continue;let a=bw[n]/2,b=bl[n]/2,r=ba[n];if(b>a){[a,b]=[b,a];r+=90}const y=bh[n]/2;of(x,z)[y<12&&a*b<330?'h':'b'].push([x,z,a,b,r,y])}
+  for(const r of t.p){const v=vol(r,ox,oz);if(clear(v)&&!over(...mid(v.p)))of(...mid(v.p)).p.push(v)}await rest();
   for(const q of part){many(HOUSE,q.h,q.n);many(BOX,q.b,q.n);if(q.p.length)solid(q.p,q.n);q.c=new THREE.Vector3(ox+(part.indexOf(q)%2?.75:.25)*TILE,0,oz+(part.indexOf(q)>1?.75:.25)*TILE);G.add(q.n);await rest()}
   let seed=Math.abs(i*7919+j*104729)+7;const rnd=()=>(seed=seed*16807%2147483647)/2147483647,spots=[];for(const [a,b,c,d,e,f] of woods.get(k)||[]){const s=Math.abs((c-a)*(f-b)-(e-a)*(d-b))/2,n=s/430;for(let q=Math.floor(n)+(rnd()<n%1?1:0);q>0&&spots.length<2600;q--){let u=rnd(),v=rnd();if(u+v>1){u=1-u;v=1-v}spots.push([a+(c-a)*u+(e-a)*v,b+(d-b)*u+(f-b)*v])}}
   if(spots.length){const m=new THREE.InstancedMesh(TREE,mats.tree,spots.length);spots.forEach(([x,z],n)=>{const r=3+rnd()*2.6;M.makeScale(r,r*1.25,r);M.setPosition(x,r*1.35,z);m.setMatrixAt(n,M);const t=rnd();m.setColorAt(n,kol.setRGB(.72+t*.5,.8+t*.3,.66+t*.3))});m.castShadow=true;m.computeBoundingSphere();m.userData.wood=1;G.add(m)}
@@ -104,7 +105,10 @@ async function build(){
  w.reach=cam=>{w.near=cam.y<5200;for(const t of w.tiles.values())t.part?.forEach(q=>{q.n.visible=w.low&&q.c.distanceTo(cam)<9000})};
 
  // The CN Tower, Rogers Centre roof, Union Station's front and City Hall's chamber are modelled by hand in landmarks.js
- const [tx,tz]=xz(MARKS[0].at),cn=new THREE.Mesh(landmarks(xz),ctx);cn.castShadow=cn.receiveShadow=true;w.context.add(cn);w.marks=MARKS.map(m=>{const d=m.tower&&TOWERS.find(t=>t.id===m.tower),[x,z]=xz(d?d.at:m.at);return {...m,d,x,z}});
+ const [tx,tz]=xz(MARKS[0].at),cn=new THREE.Mesh(landmarks(xz),ctx);cn.castShadow=cn.receiveShadow=true;w.context.add(cn);
+ // Landmarks with mapped parts are one more draw each, so those out of view cost nothing
+ for(const [id,M] of Object.entries(ML)){const m=new THREE.Mesh(parts(M.p,TINTS[id]),ctx);m.castShadow=m.receiveShadow=true;w.context.add(m)}
+ w.marks=MARKS.filter(m=>!m.map||ML[m.id]).map(m=>{const d=m.tower&&TOWERS.find(t=>t.id===m.tower),[x,z]=xz(d?d.at:m.at);return {...m,d,x,z}});
 
  // Simple block turned to the local street grid. shortcut: published heights only, swap in real footprints when they are mapped
  const spin=(d,L,cx,cz)=>{const t=-(districtOf(d)?.rot??17)*Math.PI/180,c=Math.cos(t),s=Math.sin(t);return L.map(([x,z])=>[cx+x*c-z*s,cz+x*s+z*c])};

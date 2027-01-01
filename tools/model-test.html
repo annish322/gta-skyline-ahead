@@ -1,0 +1,17 @@
+<!doctype html><meta charset="utf-8"><title>Landmark model checks</title>
+<!-- Checks the landmark shapes. They need three.js, so they run in a browser: serve the site folder and open tools/model-test.html -->
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<pre id="out">Running…</pre>
+<script type="module">
+import {MARKS,TINTS,markAt} from '../skyline/landmarks.js';import {parts,coverage} from '../skyline/roofs.js';import {district} from '../skyline/shape.js';
+const L=[],assert=(v,m='failed')=>{if(!v)throw Error(m)};assert.equal=(a,b,m)=>assert(Object.is(a,b),(m||'')+' '+a+' is not '+b);
+const test=(t,f)=>{try{f();L.push('ok  '+t)}catch(e){L.push('FAILED  '+t+': '+e.message)}};
+const ML=await (await fetch('../3d/marks.json')).json(),MAPPED=MARKS.filter(m=>m.map);
+test('every mapped landmark has parts, and every set of parts has a landmark',()=>assert.equal(MAPPED.map(m=>m.id).sort().join(),Object.keys(ML).sort().join()));
+test('landmark parts stay inside their recorded heights',()=>{for(const [id,M] of Object.entries(ML)){const g=parts(M.p,TINTS[id]),y=g.attributes.position.array,top=Math.max(...M.p.map(p=>p[0]));let hi=0;for(let i=0;i<y.length;i++){assert(Number.isFinite(y[i]),id+': broken point');if(i%3===1)hi=Math.max(hi,y[i])}assert(Math.abs(hi-top)<.1,id+': drawn '+hi+', recorded '+top)}});
+test('a click inside a landmark finds it, and one in the lake does not',()=>{const over=coverage(ML);for(const [id,M] of Object.entries(ML))assert(M.p.some(p=>{const o=p[8];let x=0,z=0;for(let i=0;i<o.length;i+=2){x+=o[i]/5/o.length;z+=o[i+1]/5/o.length}return markAt(x,z,()=>[1e9,1e9],over)?.id===id}),id);assert.equal(over(0,9000),undefined)});
+test('each landmark states its source, and heights that differ from the model say so',()=>MARKS.forEach(m=>{assert(m.tower||/^https:/.test(m.u),m.id);if(m.map&&m.h)assert(Math.abs(Math.max(...ML[m.id].p.map(p=>p[0]))-m.h)<1||m.hn,m.id)}));
+test('districts keep their own materials',()=>{assert.equal(district(-11580,-15620),'new');assert.equal(district(-30300,-3640),'old');assert.equal(district(0,9000),undefined)});
+
+document.title=L.some(l=>l.startsWith('FAILED'))?'FAILED':'All '+L.length+' passed';document.getElementById('out').textContent=L.join('\n');
+</script>
