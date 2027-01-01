@@ -18,6 +18,8 @@ Live site: https://annish322.github.io/gta-skyline-ahead/
 | `theme.css` | The dark look of the whole site, and the white one for reports |
 | `app.js` | Page addresses, overview, developments, profiles, map page, neighbourhoods, timeline, about |
 | `pro.js` | Analytics, data explorer, comparison, reports, industry tools, sponsor builder |
+| `observatory.js`, `atlas/measures.js` | Urban Observatory, at `#/observatory`. `measures.js` defines each measure, its source and its limits; `atlas/more.json` holds jobs and land shares per census tract |
+| `buildings.js`, `data/buildings.json` | Architectural Atlas, at `#/architecture`. Facts from Wikidata, photos from Wikimedia Commons with their licences, joined with our own projects and landmarks |
 | `places.js`, `transit.js`, `impact.js`, `compare.js`, `record.js` | Neighbourhood profiles, transit pages, community impact, before and after, municipal file pages |
 | `timeline.js`, `insights.js` | Activity list on the timeline; official charts on the analytics page |
 | `areas.js` | Side-by-side comparison of districts and municipalities |

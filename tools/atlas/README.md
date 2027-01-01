@@ -17,6 +17,8 @@ node <repo>/tools/atlas/build.mjs <repo>
 | `ravines.json` | Ravine and Natural Feature Protection Area | City of Toronto | July 2019 |
 | `conservation.json` | Named conservation areas and provincial parks | OpenStreetMap contributors (ODbL) | December 2026 |
 | `jobs.json` | Toronto Employment Survey 2025, on secondary plan areas from 2017 | City of Toronto | 2025 |
+| `more.json` (made by `areas.mjs`) | Place of work status, table 98-10-0500, census tracts of work; industrial, commercial and retail land from OpenStreetMap (Overpass, `landuse=`); `parks.json`; `conservation.json` | Statistics Canada Open Licence; OpenStreetMap contributors (ODbL) | 2021 Census; January 2027 |
+| `../data/buildings.json` (made by `buildings.mjs`) | Buildings with a recorded style or architect; photos and licences; demolished buildings by Wikipedia category | Wikidata (CC0); Wikimedia Commons, licence kept for each photo | January 2027 |
 | `stats.json`, `names.json` | Worked out from the files above | | |
 
 ## Rules and limits
