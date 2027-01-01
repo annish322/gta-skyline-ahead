@@ -1,0 +1,52 @@
+// How places and projects relate: every node, and the rule that links two of them. No page code here.
+// A link is only ever a distance, a shared boundary or a name both records carry. Nothing is guessed.
+import {TOWERS,HOODS,STATIONS,KIND,TORONTO,DONE_S} from './data.js';
+import {km,far,num,FIRMS,plural,CITIES,slug} from './core.js';
+import {INFRA,LINES} from './infra.js';
+import {records,OPEN,label} from './records.js';
+import {transit,toLine} from './kit.js';
+import {shapes,holds,load} from './atlas/data.js';
+import {gather} from './atlas/measures.js';
+import {atlasOf} from './buildings.js';
+const J=f=>fetch(f).then(r=>{if(!r.ok)throw Error(f+' '+r.status);return r.json()}),once=f=>{let p;return ()=>p??=f().catch(e=>{p=null;throw e})};
+export const planning=once(()=>J('data/planning.json'));
+export const tracts=once(async()=>{const [t,m,R]=await Promise.all([shapes('tracts'),load('more'),records()]);return gather(t.features,m,STATIONS,R.L.filter(p=>p.at&&OPEN.includes(p.std)),holds)});
+/* kind: [title, colour, how far a link may reach in km, how many to show first] */
+export const KINDS={project:['Developments','#ff9f2e',1,6],infra:['Transit and public works','#4da3ff',1,5],stop:['Stations open today','#ffb81c',1,4],jobs:['Employment centres','#e58bb5',1.5,3],plan:['Planning areas','#b78cff',0,5],nb:['City neighbourhoods','#dfe8f7',0,4],hood:['Growth area profiles','#5cc8f5',0,3],city:['Municipality','#ffffff',0,2],building:['Documented buildings','#8fb7e6',.4,5],firm:['Same developer','#2fd3a5',9e9,5]};
+const ring=(r,lo)=>lo?r.map(([a,b])=>[b,a]):r,inP=(R,[a,b])=>R.some(r=>{let c=false;for(let i=0,j=r.length-1;i<r.length;j=i++)if((r[i][0]>a)!==(r[j][0]>a)&&b<(r[j][1]-r[i][1])*(a-r[i][0])/(r[j][0]-r[i][0])+r[i][1])c=!c;return c});
+// Distance from a point to a node: zero inside an area, else to its nearest edge, route or position
+export const reach=(n,p)=>n.R?inP(n.R,p)?0:toLine(p,n.R.map(r=>[...r,r[0]])):n.L?toLine(p,n.L):n.at?km(n.at,p):9e9;
+const pts=n=>n.at&&!n.R&&!n.L?[n.at]:n.R?[n.at,...n.R.flatMap(r=>r.filter((_,i)=>i%Math.ceil(r.length/40)===0))]:n.L?n.L.flatMap(r=>r.flatMap((p,i)=>{if(!i)return [p];const q=r[i-1],k=Math.ceil(km(q,p)/.1)||1;return Array.from({length:k},(_,j)=>[q[0]+(p[0]-q[0])*(j+1)/k,q[1]+(p[1]-q[1])*(j+1)/k])})):[];
+const ext=n=>n.ext??=(()=>{const P=pts(n);let a=99,b=-99,c=99,d=-199;for(const [x,y] of P){a=Math.min(a,x);b=Math.max(b,x);c=Math.min(c,y);d=Math.max(d,y)}return [a,b,c,d]})();
+export function between(a,b,max=9e9){if(max<9e8){const A=ext(a),B=ext(b),s=max+.05;if(A[0]>B[1]+s/110||B[0]>A[1]+s/110||A[2]>B[3]+s/80||B[2]>A[3]+s/80)return 9e9}let m=9e9;for(const p of pts(b))m=Math.min(m,reach(a,p));if(m)for(const p of pts(a))m=Math.min(m,reach(b,p));return m<.03?0:m}
+// Two areas overlap when one has a point at least 60 m inside the other. Less than that is a shared edge
+const deep=(a,b)=>pts(a).some(p=>inP(b.R,p)&&toLine(p,b.R.map(r=>[...r,r[0]]))>.06);const overlap=(a,b)=>deep(a,b)||deep(b,a);
+const mid=R=>{const r=R.reduce((a,b)=>b.length>a.length?b:a),s=r.reduce((a,p)=>[a[0]+p[0],a[1]+p[1]],[0,0]);return [s[0]/r.length,s[1]/r.length]};
+/* Every node on the site, keyed "kind:id" */
+export const web=once(async()=>{const [R,T,H,M,P,JB,B]=await Promise.all([records(),transit(),shapes('neighbourhoods'),shapes('municipalities'),planning(),load('jobs'),atlasOf()]),N=new Map(),add=(k,id,o)=>N.set(k+':'+id,{key:k+':'+id,k,...o}),area=g=>(g.type==='Polygon'?[g.coordinates]:g.coordinates).map(p=>ring(p[0],1));
+ for(const p of R.L)if(p.at)add('project',p.id,{n:p.name,at:p.at,s:`${label(p.std)}${p.storeys.v?', '+p.storeys.v+' storeys':''}`,u:p.href,p,open:OPEN.includes(p.std)});
+ for(const i of INFRA){const L=i.line&&T.lines[i.line];add('infra',i.id,{n:i.n,L,at:i.at||L?.flat()[L.flat().length>>1],s:`${i.mode}. ${i.s}`,u:'#/transit/'+i.id,i,far:L?1:2.5})}
+ STATIONS.forEach((s,i)=>add('stop',i,{n:s[0]+' station',at:[s[2],s[3]],s:KIND[s[1]]+', open',u:'#/atlas?sel=stop:'+i}));
+ for(const f of H.features){const R0=area(f.geometry),x=f.properties;add('nb',x.n,{n:x.n,R:R0,at:[x.c[1],x.c[0]],s:`City of Toronto neighbourhood, ${num(x.p)} people in 2021`,u:'#/neighbourhood/'+encodeURIComponent('nb:'+x.n),city:TORONTO})}
+ for(const h of HOODS){const b=h.b;add('hood',h.id,{n:h.n,R:[[b[0],[b[0][0],b[1][1]],b[1],[b[1][0],b[0][1]]]],at:[(b[0][0]+b[1][0])/2,(b[0][1]+b[1][1])/2],s:'Growth area, '+h.c+'. Our own outline',u:'#/neighbourhood/'+h.id,city:h.c})}
+ for(const f of M.features){const x=f.properties;if(x.k!=='muni')continue;const g=CITIES.includes(x.n);add('city',x.n,{n:x.n,R:area(f.geometry),at:[x.c[1],x.c[0]],s:`Municipality, ${num(x.p)} people in 2021`,u:g?'#/municipality/'+slug(x.n):'#/analytics?place='+encodeURIComponent('city:'+x.n),city:x.n})}
+ for(const f of JB.features){const x=f.properties,R0=area(f.geometry);add('jobs',x.n,{n:x.n,R:R0,at:mid(R0),s:`${num(x.j)} jobs in 2025, Toronto Employment Survey`,u:'#/observatory?a=jobs&b=',city:TORONTO})}
+ const pl=(t,L,s)=>L.forEach(x=>{if(!x.p.length)return;const R0=x.p.map(r=>ring(r,1));add('plan',t+'-'+x.n,{n:x.n,R:R0,at:mid(R0),s:s(x),t,u:t==='bia'?'https://open.toronto.ca/dataset/business-improvement-areas/':t==='sp'?'https://open.toronto.ca/dataset/secondary-plans/':'https://open.toronto.ca/dataset/minister-approved-major-transit-station-areas/',city:TORONTO})});
+ pl('sp',P.plans,x=>'Secondary plan'+(x.s?`. ${x.s}`:''));pl('mt',P.mtsa,x=>(x.k?'Protected major':'Major')+' transit station area, approved August 15, 2025');pl('bia',P.bia,()=>'Business improvement area');
+ for(const b of B.L)if(b.built&&b.k!=='tower')add('building',b.id,{n:b.n,at:b.at,s:[b.y,b.s?.[0]].filter(Boolean).join(', ')||b.u,u:'#/architecture/'+b.id,b});
+ return {N,R}});
+// What a site address or an older link points at, as a node key
+export async function keyOf(u){const W=await web(),m=u.match(/^#\/(record|tower|neighbourhood|municipality|transit|architecture)\/([^?]+)/),x=m&&decodeURIComponent(m[2]),q=new URLSearchParams(u.split('?')[1]||'');let k='';
+ if(m?.[1]==='record')k='project:'+x;if(m?.[1]==='tower')k='project:'+W.R.tower.get(x)?.id;if(m?.[1]==='neighbourhood')k=x.startsWith('nb:')?x:'hood:'+x;if(m?.[1]==='municipality')k='city:'+CITIES.find(c=>slug(c)===x);if(m?.[1]==='transit')k='infra:'+x;if(m?.[1]==='architecture')k='building:'+x;if(W.N.has(k))return k;
+ if(q.get('sel')&&W.N.has(q.get('sel')))return q.get('sel');if(q.get('line'))return W.N.has('infra:'+q.get('line'))?'infra:'+q.get('line'):'';
+ const at=(q.get('at')||'').split(',').map(Number);if(at.length===2&&at.every(Number.isFinite)){const s=[...W.N.values()].filter(n=>n.k==='stop').map(n=>[km(n.at,at),n.key]).sort((a,b)=>a[0]-b[0])[0];if(s[0]<.25)return s[1]}return ''}
+const firms=p=>p.T.flatMap(t=>FIRMS.d(t));
+/* Everything linked to one node, grouped by kind, closest first */
+export async function related(key){const {N}=await web(),c=N.get(key);if(!c)return null;const out=[],area=!!c.R,line=!!c.L;
+ for(const k in KINDS){let L=[];const [,,lim]=KINDS[k];
+  if(k==='firm'){if(c.k==='project'){const F=new Set(firms(c.p));if(F.size)L=[...N.values()].filter(n=>n.k==='project'&&n!==c&&n.p.T.length&&firms(n.p).some(f=>F.has(f))).map(n=>({n,d:km(n.at,c.at),why:firms(n.p).find(f=>F.has(f))}))}}
+  else if(k==='city'){if(c.k!=='city')L=[...N.values()].filter(n=>n.k==='city'&&(c.i?c.i.c.includes(n.n):(c.p?.c||c.b?.c||c.city)?(c.p?.c||c.b?.c||c.city)===n.n:reach(n,c.at)===0)).map(n=>({n,d:0,why:c.i?'Runs through or serves it':'Inside it'}))}
+  else{const r0=area&&k==='project'?0:line&&k==='project'?.8:lim,skip=k===c.k&&area&&k!=='nb';if(!skip)for(const n of N.values()){if(n.k!==k||n===c||k==='project'&&!n.open)continue;const r=n.far&&!line?area?Math.max(r0,n.L?.5:1):n.far:r0,d=between(c,n,r||.001);if(d>r)continue;const edge=area&&n.R&&d===0&&!overlap(c,n);if(edge&&(k!=='nb'||c.k!=='nb'))continue;L.push({n,d,why:edge?'Shares a boundary':''})}
+   for(const x of L)x.why||=x.d>0?far(x.d)+' away':area&&!x.n.R?'Inside it':x.n.R&&!area&&!line?'It is inside this area':line?'Beside the route':'Overlaps'}
+  if(!L.length)continue;const size=n=>n.p?(n.p.homes.b==='src'?n.p.homes.v:0)||n.p.storeys.v||0:0;L.sort((a,b)=>k==='project'&&(area||line)?size(b.n)-size(a.n):k==='building'?(!!b.n.b.p)-(!!a.n.b.p)||a.d-b.d:a.d-b.d||size(b.n)-size(a.n));out.push({k,t:KINDS[k][0],c:KINDS[k][1],L})}
+ return {c,G:out}}
