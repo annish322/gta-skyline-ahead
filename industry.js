@@ -20,7 +20,7 @@ const ROLE=[['developers','Real estate development','near:43.7065,-79.3985,1,Egl
  'No leases, rents, vacancies or transactions. Files do not separate retail from office, so the total is not a retail or office supply figure.'],
 ['architecture','Architecture','near:43.64791,-79.38572,0.5,200 King St W',
  ['What stands around a site today, and what is planned beside it','How tall nearby approved and proposed buildings are','Which files to read before drawing the context'],
- [[L('#/skyline?site=43.64791,-79.38572,0.5,200%20King%20St%20W&plans=1','The site in the 3D city'),'existing, rising and planned'],[L('#/site?at=43.64791,-79.38572&r=0.5&n=200%20King%20St%20W','Nearby files with storeys and heights'),''],[L('#/before-after','Before and after'),'the same place, now and as planned']],
+ [[L('#/skyline?site=43.64791,-79.38572,0.5,200%20King%20St%20W&plans=1','The site in the 3D city'),'existing, rising and planned'],[L('#/site?at=43.64791,-79.38572&r=0.5&n=200%20King%20St%20W','Nearby files with storeys and heights'),''],[L('#/before-after','Before and after'),'the same place, now and as planned'],[L('#/simulator','Growth Simulator'),'hypothetical massing on any site']],
  o=>`${plural(o.open.length,'open project')} within 500 m of 200 King St W. ${num(o.open.filter(p=>p.storeys.v>=40).length)} list 40 storeys or more.`,
  'Municipal files give no building shapes. The 3D model draws a planned tower only where a height is published, as a simplified block.'],
 ['planning','Urban planning','nb:Mount Pleasant East',
@@ -35,7 +35,7 @@ const ROLE=[['developers','Real estate development','near:43.7065,-79.3985,1,Egl
  'No foot traffic, spending, competitor or sales data. Census figures describe May 2021, and only Toronto has neighbourhood-level figures here.'],
 ['infrastructure','Infrastructure consulting','line:ontario',
  ['How much development sits along a line, and at what stage','Which open projects would be close to a station once planned lines open','Where files cluster by square kilometre'],
- [[A('line:ontario','Development along the Ontario Line'),'or any other line'],[L('#/market-reports?at=tod','Transit corridor report'),'station by station'],[L('#/transit','Transit and infrastructure pages'),'with agency sources'],[L('#/skyline?files=1','3D model with planning files'),'']],
+ [[A('line:ontario','Development along the Ontario Line'),'or any other line'],[L('#/market-reports?at=tod','Transit corridor report'),'station by station'],[L('#/infrastructure','Infrastructure Atlas'),'rail, highways, bridges, airports and yards'],[L('#/corridors','Growth Corridors'),'seven routes from end to end'],[L('#/skyline?files=1','3D model with planning files'),'']],
  o=>`${plural(o.open.length,'open project')} within 800 m of the Ontario Line route: ${num(o.homesReview)} homes not yet approved and ${num(o.homesApproved)} approved.`,
  'No ridership, capacity or travel times. Being near a line does not show that the line caused a project.']];
 const DEMO='near:43.76850,-79.41280,0.5,North York Centre station',DEMOU='#/site?at=43.76850,-79.41280&r=0.5&n=North%20York%20Centre%20station';

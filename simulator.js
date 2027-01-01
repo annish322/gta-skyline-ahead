@@ -21,9 +21,9 @@ export function simulator(_,qs,ctx){const q=new URLSearchParams(qs),pt=(q.get('a
 <div class="smg"><div class="smv"><div id="sg" class="hmap"></div><p class="smt">Hypothetical</p><div class="smk">${Object.keys(TINT).map(k=>`<span><i style="background:${TINT[k]}"></i>${NAME[k]}</span>`).join('')}<span><i style="background:#3f9c4b"></i>Green space</span><span><i style="background:#3b4a63"></i>Buildings there today</span></div></div>
 <form class="smc" aria-label="Scenario"><div class="chips" role="group" aria-label="Start from">${PRESETS.map(([n],i)=>`<button type="button" data-p="${i}">${n}</button>`).join('')}</div>
 <fieldset><legend>Size of the site</legend><div class="seg sm">${SIZES.map(h=>`<button type="button" data-ha="${h}">${h} ha</button>`).join('')}</div></fieldset>
-${Object.entries(DIAL).map(([k,[t,lo,hi,st]])=>`<label class="rg">${t}<output id="o-${k}"></output><input type="range" data-k="${k}" min="${lo}" max="${hi}" step="${st}"></label>`).join('')}
+${Object.entries(DIAL).map(([k,[t,lo,hi,st]])=>`<label class="rg">${t}<output id="o-${k}"></output><input type="range" aria-label="${t}" data-k="${k}" min="${lo}" max="${hi}" step="${st}"></label>`).join('')}
 <p class="soft" id="mix"></p><label>Transit beside the site<select id="tr">${Object.entries(TRANSIT).map(([k,[t]])=>`<option value="${k}">${t}</option>`).join('')}</select></label>
-<label class="rg">Turn the site<output id="o-turn"></output><input type="range" id="turn" min="0" max="89"></label></form></div>
+<label class="rg">Turn the site<output id="o-turn"></output><input type="range" aria-label="Turn the site, degrees" id="turn" min="0" max="89"></label></form></div>
 <p class="srcline">Select the map to move the site. Drag with the right button, or with two fingers, to turn and tilt the view. Grey buildings are from OpenStreetMap. Those standing on the site are left out of the picture.</p>
 <section class="smr" aria-live="polite"><h2 id="sh"></h2><div class="nxt" id="sn"></div><div id="sw"></div></section>
 <div class="btns"><button class="btn go" id="keep">Keep as plan A and try another</button><button class="btn" id="save">Save this scenario</button><button class="btn" id="copy">Copy a link</button><a class="btn" id="real">What is really planned here</a></div>

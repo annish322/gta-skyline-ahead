@@ -126,3 +126,5 @@ h1,h2,h3{font-weight:650;letter-spacing:-.03em}
 @media(max-width:1000px){.mog{grid-template-columns:minmax(0,1fr)}}
 .sm3 .pagehead{padding-block:22px 16px}.sm3 .pagehead h1{font-size:clamp(32px,3.4vw,46px)}
 .sm3>.btns{margin-top:20px}
+.fur{margin-top:34px}.fur h3{font-size:18px;margin-bottom:10px}.fur ul{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:1px;margin:0;padding:1px;list-style:none;background:var(--edge)}.fur li{background:var(--bg)}.fur a{display:block;height:100%;padding:14px 16px;text-decoration:none}.fur a:hover{background:var(--panel)}.fur b{display:block;font-weight:600}.fur small{color:var(--soft)}
+@media(min-width:1101px){.hp-doors ul{grid-template-columns:repeat(6,minmax(0,1fr))!important}.hp-doors li:nth-child(n+7) a{border-top:1px solid var(--line)}}

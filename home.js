@@ -5,7 +5,7 @@ import {INFRA} from './infra.js';
 import {meta,changes} from './records.js';
 import {icon} from './ui.js';
 
-const DOORS=[['3D Atlas','Fly through the GTA','skyline','cube'],['Development','Track every project','developments','crane'],['Transit','Lines open and planned','transit','train'],['Urban Observatory','Layer the region’s data','atlas','layers'],['Neighbourhoods','See areas change','neighbourhoods','homes'],['Reports','Take the research away','reports','page'],['Compare','Put places side by side','compare-areas','scale'],['Workspace','Save and monitor','workspace','save']];
+const DOORS=[['3D Atlas','Fly through the GTA','skyline','cube'],['Development','Track every project','developments','crane'],['Infrastructure','Lines, roads and bridges','infrastructure','train'],['Urban Observatory','Layer the region’s data','atlas','layers'],['Neighbourhoods','See areas change','neighbourhoods','homes'],['Reports','Take the research away','reports','page'],['Compare','Put places side by side','compare-areas','scale'],['Through time','Maps and photos since 1818','history','clock'],['Architecture','Who built what, and when','architecture','build'],['Connections','How places relate','connections','web'],['Growth Simulator','Try hypothetical buildings','simulator','dial'],['Monitor','Follow places you save','monitor','save']];
 const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 // Dates are only as exact as their source: a year, a month or a day
 const say=d=>{const [y,m,x]=d.split('-');return (m?MON[m-1]+' '+(x?+x+', ':''):'')+y};

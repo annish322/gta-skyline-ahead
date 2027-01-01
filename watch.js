@@ -5,7 +5,7 @@ import {ASOF} from './data/asof.js';
 import {esc,KEY,hood,status,size,due,place,plural,num,sum,upcoming,CITIES,slug,VERIFIED} from './core.js';
 
 export const REC='raqmnbs';const KEYN='gsaWatch';let mem=null;
-const blank=()=>({p:{},h:{},c:{},r:{},a:{},q:{},m:{},n:{},b:{},s:{}});export const ok={m:i=>i.split('|').length>1&&i.split('|').length<5&&i.split('|').every(x=>x==='gta'||ok.a(x)),p:i=>byId.has(i),h:i=>!!hood(i),c:i=>CITIES.includes(i),r:i=>/^[A-Z][\w.-]{3,60}$/.test(i),a:i=>/^(city|nb|dist|hood|near|line|ids):.{1,400}$/.test(i),q:i=>i.length<600,n:i=>/^(transit|infrastructure|corridors)\/[\w.-]{1,60}$/.test(i),b:i=>/^#\/[^\s<>"]{1,600}$/.test(i),s:i=>/^at=[^\s<>"]{5,400}$/.test(i)};
+const blank=()=>({p:{},h:{},c:{},r:{},a:{},q:{},m:{},n:{},b:{},s:{}});export const ok={m:i=>i.split('|').length>1&&i.split('|').length<5&&i.split('|').every(x=>x==='gta'||ok.a(x)),p:i=>byId.has(i),h:i=>!!hood(i),c:i=>CITIES.includes(i),r:i=>/^[A-Z][\w.-]{3,60}$/.test(i),a:i=>/^(city|nb|dist|hood|near|line|cor|ids):.{1,400}$/.test(i),q:i=>i.length<600,n:i=>/^(transit|infrastructure|corridors)\/[\w.-]{1,60}$/.test(i),b:i=>/^#\/[^\s<>"]{1,600}$/.test(i),s:i=>/^at=[^\s<>"]{5,400}$/.test(i)};
 const obj=x=>x&&typeof x==='object'&&!Array.isArray(x)?x:{};
 function read(){if(mem)return mem;const o=blank();try{const j=obj(JSON.parse(localStorage.getItem(KEYN)));for(const k in o)for(const [i,v] of Object.entries(obj(j[k])))if(ok[k](i)&&v&&typeof v==='object')o[k][i]=v}catch{}return mem=o}
 function write(){try{localStorage.setItem(KEYN,JSON.stringify(mem))}catch{}dispatchEvent(new Event('watch'))}
