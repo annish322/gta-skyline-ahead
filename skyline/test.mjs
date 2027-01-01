@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import {TOWERS,DONE_S,BUILD_S,OK_S,PLAN_S,YEARS,look} from '../data.js';
 import {SNAPS,TODAY,LAST,lookAt,changes,passes,BLANK,BARS,SPOTS,gaps,headline,sentence} from './years.js';
+import {ARCH} from '../architecture.js';
 let n=0;const test=(t,f)=>{f();n++;console.log('ok  '+t)};
 test('every year older links use is still offered',()=>YEARS.forEach(y=>assert(SNAPS.includes(y))));
 test('from today on, a year shows exactly what it did before',()=>{for(const d of TOWERS)for(const y of YEARS)for(const p of [false,true])assert.equal(lookAt(d,y,p),look(d,y,p))});
@@ -17,4 +18,5 @@ test('timeline bars count each dated tower at most once',()=>assert(BARS.reduce(
 test('spotlight lists hold only upcoming projects with the fact they rank by',()=>SPOTS.forEach(s=>{assert(s.L.length);s.L.forEach(d=>assert(d.s!==DONE_S))}));
 test('a gap is named only when the fact is missing',()=>TOWERS.forEach(d=>{const g=gaps(d);assert.equal(g.includes('developer'),!d.d);assert.equal(g.includes('completion year'),!d.y)}));
 test('headline is empty when nothing changed',()=>{assert.equal(headline(2030,2040),'');assert.match(headline(2026,2030),/expected/)});
+test('architecture notes belong to finished towers and name an article',()=>{for(const [id,a] of Object.entries(ARCH)){const d=TOWERS.find(t=>t.id===id);assert(d&&a[0]&&a[3],id);assert(d.r,id)}});
 console.log(n+' checks passed');

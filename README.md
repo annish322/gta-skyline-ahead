@@ -42,7 +42,8 @@ Live site: https://annish322.github.io/gta-skyline-ahead/
 | `motion.js` | Page entrances, scroll reveals and sliding controls. Does nothing when the visitor asks for reduced motion |
 | `map.js` | Street map (Leaflet), loaded only when opened |
 | `explorer.js` | 3D skyline (three.js), loaded only when opened: camera, controls and what is switched on |
-| `skyline/` | The rest of the 3D skyline. `world.js` builds the model, `look.js` its materials and light, `shape.js` and `landmarks.js` the buildings, `years.js` the year and filter rules, `ui.js` and `panel.js` the controls and project panel, `context.js` neighbourhoods and parks. `node skyline/test.mjs` checks the year rules |
+| `skyline/` | The rest of the 3D skyline. `world.js` builds the model, `look.js` its materials and light, `shape.js` and `landmarks.js` the buildings, `roofs.js` the landmarks whose parts are mapped in OpenStreetMap (`3d/marks.json`, rebuilt by `node tools/landmarks.mjs`), `years.js` the year and filter rules, `ui.js` and `panel.js` the controls and project panel, `context.js` neighbourhoods and parks. `node skyline/test.mjs` checks the year rules, and `tools/model-test.html`, opened in a browser, checks the landmark shapes |
+| `architecture.js` | Architects, styles and outside materials of finished towers, each with the article it was read in |
 | `check.js` | Data self-check: `node check.js` |
 | `geo.json`, `lanes.json` | Main streets and shoreline; small streets |
 | `3d/` | The 3D city: `core.json` (tall buildings downtown and every tracked project, loaded first), `far.json` (all other buildings 16 m and up, loaded after), one file per 4 km square for the rest, `ground.png` (how built-up the land is) |

@@ -194,7 +194,8 @@ function run(w,el,o){const {scene,camera,items}=w,canvas=renderer.domElement,sti
  const pickMode=v=>{picking=v;$('[data-pick]')?.setAttribute('aria-pressed',v);canvas.style.cursor=v?'crosshair':'grab';if(v)hint('Click the ground, or a building, to choose the site.');else hintOff()};
  function chooseMark(m,move){sel=pf=null;lm=m;frame(null);circle(m.x,m.z);drawer('');panel();card(landmark(m,facts()));if(move)focus();apply()}
  // Lands beside the building with its full height in view, clear of the panel, keeping the direction the visitor is already facing
- function focus(){const q=sel||lm;if(!q)return;const H=sel?sel.d.h||40:q.h||90,narrow=el.clientWidth<900,r=Math.max(lm?q.r:480,H*3)*(narrow?1.35:1);v3.set(camera.position.x-T.x,0,camera.position.z-T.z);if(v3.length()<1)v3.set(.4,0,1);v3.normalize();const off=narrow?0:r*.13;go([q.x+v3.x*r-v3.z*off,H*.85+120,q.z+v3.z*r+v3.x*off],[q.x-v3.z*off,narrow?0:H*.45,q.z+v3.x*off])}
+ function focus(){const q=sel||lm;if(!q)return;const H=sel?sel.d.h||40:q.h||q.top||90,narrow=el.clientWidth<900,r=Math.max(lm?q.r:480,H*3)*(narrow?1.35:1);v3.set(camera.position.x-T.x,0,camera.position.z-T.z);if(v3.length()<1)v3.set(.4,0,1);if(!sel&&q.from)v3.set(q.from[0],0,q.from[1]);v3.normalize();const off=narrow?0:r*.13,low=narrow&&H<150?r*.3:0;// On phones a low building is lifted clear of its panel
+  go([q.x+v3.x*r-v3.z*off,H*.85+120,q.z+v3.z*r+v3.x*off],[q.x-v3.z*off+v3.x*low,narrow?0:H*.45,q.z+v3.x*off+v3.z*low])}
 
  /* Pointing */
  const ray=new THREE.Raycaster(),pt=new THREE.Vector2();
@@ -203,7 +204,8 @@ function run(w,el,o){const {scene,camera,items}=w,canvas=renderer.domElement,sti
   if(h){const g=grab(e.clientX,e.clientY,1e6);if(g&&g.distanceTo(camera.position)<h.distance-8)h=null}
   if(h&&h.distance<5200)return items.find(i=>i.mesh===h.object);
   let best=null,m=e.pointerType==='touch'?22:13;if(w.dots.visible)for(const i of items)if(i.now){v3.set(i.x,(i.d.h||10)+20,i.z);if(v3.distanceTo(camera.position)<5200)continue;v3.project(camera);if(v3.z>1)continue;const d=Math.hypot((v3.x+1)/2*b.width-X,(1-v3.y)/2*b.height-Y);if(d<m){m=d;best=i}}return best||h&&items.find(i=>i.mesh===h.object)}
- const hitMark=e=>{if(!full)return null;const g=grab(e.clientX,e.clientY,1e6);const m=g&&g.y>4&&dist()<9000&&markAt(g.x,g.z,xz);return m?w.marks.find(q=>q.id===m.id):null};
+ const hitMark=e=>{if(!full)return null;const g=grab(e.clientX,e.clientY,1e6),on=g&&g.y>4&&dist()<9000;if(on)g.add(dirAt(e.clientX,e.clientY,new V()).multiplyScalar(3));// A wall is the very edge of its outline, so look just inside it
+  const m=on&&markAt(g.x,g.z,xz,w.over);return m?w.marks.find(q=>q.id===m.id):null};
  // The planning file under the pointer: the closest marker on screen that no building hides
  const hitFile=e=>{if(!full&&!site||!FL?.seen.length)return null;const b=canvas.getBoundingClientRect(),X=e.clientX-b.left,Y=e.clientY-b.top,k=b.height/2/Math.tan(camera.fov*Math.PI/360);let best=null,m=1e9;for(const q of FL.seen){v3.set(q.x,6,q.z);const D=v3.distanceTo(camera.position);v3.project(camera);if(v3.z>1)continue;const d=Math.hypot((v3.x+1)/2*b.width-X,(1-v3.y)/2*b.height-Y);if(d<Math.max(e.pointerType==='touch'?18:9,q.r*k/D)&&d<m){m=d;best=q;best.D=D}}if(best){const g=grab(e.clientX,e.clientY,1e6);if(g&&g.distanceTo(camera.position)<best.D*.93-best.r-10)return null}return best};
  /* Mouse, trackpad and touch */
