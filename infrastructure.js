@@ -7,6 +7,7 @@ import {supply,OPEN,label,stageOf} from './records.js';
 import {crumbs,cite,bar,cols,tbl,wait,failed} from './ui.js';
 import {ev} from './kit.js';
 import {exportRecords} from './exports.js';
+import {saveBtn} from './watch.js';
 const R=.8,DARK='#070e1b',ll=([a,b])=>[b,a],fc=f=>({type:'FeatureCollection',features:f}),line=(L,p)=>({type:'Feature',properties:p,geometry:{type:'MultiLineString',coordinates:L.map(P=>P.map(ll))}}),dot=(at,p)=>({type:'Feature',properties:p,geometry:{type:'Point',coordinates:ll(at)}});
 const box=L=>{const P=L.flat();return [[Math.min(...P.map(p=>p[1])),Math.min(...P.map(p=>p[0]))],[Math.max(...P.map(p=>p[1])),Math.max(...P.map(p=>p[0]))]]},calm=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
 const TONE={FI:'#6f9fe8',CO:'#ff9f2e',AP:'#2fd3a5'},tone=p=>TONE[stageOf(p)]||'#e08bff',badge=s=>s?`<span class="st ${IK[s]||'P'}">${s}</span>`:'';
@@ -49,6 +50,8 @@ const corCard=c=>{const [[a,b],[x,y]]=box(c.L),k=Math.min(150/((x-a)*.72||1),54/
 
 /* ---- What lies beside a line, or around an airport or yard ---- */
 const memo=new Map();
+// The same, from a saved address such as transit/line-5 or corridors/yonge
+export const besideSaved=i=>{const [t,id]=i.split('/');return net().then(N=>beside(id,t==='corridors'?'corridor':N.A.find(x=>x.u==='#/'+i)?.own?'infra':'net'))};
 export function beside(id,kind='net'){const key=kind+':'+id;if(!memo.has(key))memo.set(key,(async()=>{const [W,T]=await Promise.all([web(),tracts()]),n=W.N.get(key),r=n.L?R:n.far||1,near=p=>reach(n,p)<=r;let a=99,b=-99,c=99,d=-199;for(const [x,y] of n.L?n.L.flat():n.R?[n.at,...n.R.flat()]:[n.at]){a=Math.min(a,x);b=Math.max(b,x);c=Math.min(c,y);d=Math.max(d,y)}const e=r/80+.001,inb=p=>p[0]>a-e&&p[0]<b+e&&p[1]>c-e&&p[1]<d+e;
  const L=W.R.L.filter(p=>p.at&&inb(p.at)&&near(p.at)),open=L.filter(p=>OPEN.includes(p.std)),C=T.filter(t=>inb(t.at)&&near(t.at));return {n,r,L,open,C,counted:open.filter(p=>p.homes.b==='src'&&p.homes.v!=null).length,homes:sum(open,p=>p.homes.b==='src'?p.homes.v:0),people:sum(C,t=>t.p),jobs:sum(C,t=>t.j)}})().catch(e=>{memo.delete(key);throw e}));return memo.get(key)}
 
@@ -69,7 +72,7 @@ async function profile(kind,id,ctx){if(id==='cycling')return cycling(ctx);if(id=
  const cor=kind==='corridor',x=(cor?N.C:N.A).find(x=>x.id===id);if(!x)return ctx.missing('We could not find that one in the infrastructure list.');if(x.own){ctx.go(x.u);return}const bare=!x.L&&!x.at,home=cor?['Growth Corridors','#/corridors']:['Infrastructure Atlas','#/infrastructure'];
  const sib=(cor?N.C:N.A.filter(y=>y.cat===x.cat)).filter(y=>y!==x),key=kind+':'+id;
  main.innerHTML=`<div class="in np"><header class="pagehead">${crumbs([home,[x.n]])}<p class="tech">${cor?'Growth corridor':CATS[x.cat][2]}</p><h1>${esc(x.n)}</h1><p>${x.t}</p>${badge(x.s)}</header>${bare?'':`<div class="nxt" id="nt"><p class="soft" role="status">Measuring what stands beside it…</p></div><div id="nm" class="hmap nxv"></div><p class="legend"><span><i class="kb" style="--c:#e08bff"></i>Not yet approved</span><span><i class="kb" style="--c:#2fd3a5"></i>Approved</span><span><i class="kb" style="--c:#ff9f2e"></i>Under construction</span><span><i class="kb" style="--c:#fff"></i>Stations open today</span></p>`}
-<div class="btns" style="margin:18px 0">${bare?'':`<a class="btn go" href="#/connections?of=${encodeURIComponent(key)}">Explore connections</a><a class="btn" href="#/skyline?site=${x.at.map(v=>v.toFixed(5))},1,${encodeURIComponent(x.n)}&plans=1">See the middle in 3D</a><button class="btn" id="nx" disabled>Download the projects (Excel)</button>`}<a class="btn" href="${home[1]}">${cor?'All corridors':'All infrastructure'}</a></div>
+<div class="btns" style="margin:18px 0">${saveBtn('n',x.u.slice(2))}${bare?'':`<a class="btn go" href="#/connections?of=${encodeURIComponent(key)}">Explore connections</a><a class="btn" href="#/skyline?site=${x.at.map(v=>v.toFixed(5))},1,${encodeURIComponent(x.n)}&plans=1">See the middle in 3D</a><button class="btn" id="nx" disabled>Download the projects (Excel)</button>`}<a class="btn" href="${home[1]}">${cor?'All corridors':'All infrastructure'}</a></div>
 ${!cor&&factList(x)?`<section class="ps"><h2>Key facts</h2>${factList(x)}</section>`:''}<div id="nz"></div>
 <section class="ps"><h2>${cor?'Other corridors':'More like this'}</h2><div class="cxtrail">${sib.map(y=>`<a href="${y.u}">${esc(y.n)}</a>`).join('')||'<span>This is the only one on record.</span>'}</div></section>
 <p class="srcline">Source: <a href="${x.src[1]}">${x.src[0]}</a>. Checked January 1, 2027.${bare?' No open route file exists for this project, so it is not on the map.':' Lengths and distances are measured on our map in straight lines.'}</p></div>`;

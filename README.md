@@ -20,6 +20,8 @@ Live site: https://annish322.github.io/gta-skyline-ahead/
 | `pro.js` | Analytics, data explorer, comparison, reports, industry tools, sponsor builder |
 | `history.js`, `changes.js`, `past.js`, `swipe.js` | Historical Atlas (`#/history?y=`) and Change Detector (`#/changes?at=&from=&to=`). `past.js` holds the photo years, shorelines, milestones and every dated event around a point. `data/past/` is made by `tools/atlas/past.mjs` from City building permits |
 | `infrastructure.js`, `net.js` | Infrastructure Atlas (`#/infrastructure`), a profile for each line, highway, airport and yard (`#/infrastructure/<id>`), and seven Growth Corridors (`#/corridors/<id>`). `data/network.json`, `data/bikes.json` and `data/bridges.json` are made by `tools/atlas/network.mjs` |
+| `simulator.js`, `sim.js` | Growth Simulator, at `#/simulator?at=<lat>,<lng>&v=<scenario>`. Hypothetical buildings on a real site in 3D. `sim.js` holds the arithmetic and the source of every ratio, and is covered by `ingest/test.mjs` |
+| `monitor.js`, `watch.js` | Regional Monitor, at `#/monitor`: dated events at the saved places. `watch.js` keeps the saved list in the browser |
 | `connections.js`, `relate.js` | Connections, at `#/connections?of=<kind>:<id>`. `relate.js` holds every link rule (distance, overlap, same developer) and is covered by `ingest/test.mjs` |
 | `profile.js`, `data/planning.json` | The past, character, land, jobs and planning-area section on every area page. The planning areas are made by `tools/atlas/planning.mjs` |
 | `observatory.js`, `atlas/measures.js` | Urban Observatory, at `#/observatory`. `measures.js` defines each measure, its source and its limits; `atlas/more.json` holds jobs and land shares per census tract |
