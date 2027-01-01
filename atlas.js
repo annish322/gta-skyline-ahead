@@ -1,4 +1,4 @@
-// Regional Atlas: the home page. The map fills the screen; layers sit on the left, details on the right, figures and the timeline along the bottom.
+// Regional Atlas. The map fills the screen; layers sit on the left, details on the right, figures and the timeline along the bottom.
 import {$,$$,main,num} from './core.js';
 import {STATIONS,KIND} from './data.js';
 import {infraById} from './infra.js';
@@ -39,7 +39,7 @@ export function atlas(_,qs,ctx){
 
  /* ---------- Address bar: the place, layers, year and view can all be shared ---------- */
  const same=(a,b)=>a.size===b.length&&b.every(k=>a.has(k));
- const url=()=>{const p=[];if(sel)p.push('sel='+encodeURIComponent(sel).replace(/%3A/g,':').replace(/%2C/g,','));if(!T.now)p.push('y='+T.y);if(!same(now(),START[E()]))p.push('l='+[...now()].join());if(moved)p.push('v='+(M?M.view():view).map((n,i)=>n.toFixed(i<2?4:2)));ctx.sync('#/'+(p.length?'?'+p.join('&'):''))};
+ const url=()=>{const p=[];if(sel)p.push('sel='+encodeURIComponent(sel).replace(/%3A/g,':').replace(/%2C/g,','));if(!T.now)p.push('y='+T.y);if(!same(now(),START[E()]))p.push('l='+[...now()].join());if(moved)p.push('v='+(M?M.view():view).map((n,i)=>n.toFixed(i<2?4:2)));ctx.sync('#/atlas'+(p.length?'?'+p.join('&'):''))};
  let moved=good;
 
  /* ---------- Layers ---------- */

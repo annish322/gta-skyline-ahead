@@ -2,6 +2,9 @@
 import {esc,num,CITIES} from './core.js';
 import {HOODS} from './data.js';
 import {STATUS,BASIS,METRICS,USES,REGISTRY,SRCS,LOADED,ASOF,complete,label,colour,datasets,byStage} from './records.js';
+// One set of line icons for sections and figures
+const ICON={cube:'M12 3l8 4.500v9L12 21l-8-4.500v-9zM4 7.500l8 4.500 8-4.500M12 12v9',crane:'M6 21V4h12M6 8h9M10 4v4M18 4v6M16 13h4v3h-4zM3 21h9',train:'M7 4h10a2 2 0 0 1 2 2v8a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3V6a2 2 0 0 1 2-2zM5 11h14M8.500 14h.1M15.500 14h.1M9 17l-2 4M15 17l2 4',layers:'M12 3l9 5-9 5-9-5zM3 12l9 5 9-5M3 16l9 5 9-5',homes:'M3 21V11l5-4 5 4v10zM13 21V6l4-3 4 3v15zM7 21v-5h2v5M17 9h.1M17 13h.1',page:'M6 3h8l5 5v13H6zM14 3v5h5M9 13h7M9 17h7',scale:'M12 4v16M8 20h8M5 7h14M5 7l-3 7h6zM19 7l-3 7h6z',save:'M6 3h12v18l-6-4-6 4z',build:'M5 21V5h8v16M13 10h6v11M3 21h18M8 9h2M8 13h2M8 17h2M16 14h.1M16 17h.1'};
+export const icon=k=>`<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ICON[k]}"/></svg>`;
 export const NA='<span class="na">Not available</span>';
 export const day=s=>s?new Date(s+'T12:00').toLocaleDateString('en-CA',{year:'numeric',month:'short',day:'numeric'}):'';
 export const chip=p=>`<span class="st ${colour(p.std)} s-${p.std}" title="${esc(STATUS[p.std][1])}">${label(p.std)}</span>`;

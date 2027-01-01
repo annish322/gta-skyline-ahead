@@ -80,6 +80,8 @@ export const METRICS={
  space:{n:'Non-residential space, open files (m²)',def:'Shops, offices, industry and institutions in open files.',how:'Adds the municipal non-residential floor area.',lim:'Only Toronto and Oakville publish it. The types of space are not separated.',f:L=>sum(L.filter(p=>OPEN.includes(p.std)),p=>p.space.v)},
  coverage:{n:'Open files with a homes figure',def:'How many open residential or mixed-use projects carry an official homes figure.',how:'Count with a figure, out of all open residential and mixed-use projects.',lim:'Read every homes total next to this.',f:L=>L.filter(p=>OPEN.includes(p.std)&&'RM'.includes(p.k)&&p.homes.b==='src').length,of:L=>L.filter(p=>OPEN.includes(p.std)&&'RM'.includes(p.k)).length}};
 export const rising=p=>p.std==='CO'||p.T.some(t=>t.s==='Under construction');
+// The four figures on the home page. ingest/run.mjs stores them in meta.json so the page opens without the full record file
+export const summary=L=>({records:METRICS.projects.f(L),building:METRICS.building.f(L),homesReview:METRICS.homesReview.f(L)});
 export const metric=(k,L)=>METRICS[k].f(L);
 // Is a homes total worth showing here? Only where the municipality publishes homes
 export const counted=L=>L.some(p=>p.homes.b==='src');
