@@ -10,6 +10,23 @@ What was found in the audit, how the records work, what is finished, and what wo
 
 **New.** One set of project records, a source registry, a status mapping, an ingest with change detection, and pages that all read from them.
 
+## Platform transformation, in eight phases
+
+Started January 1, 2027. Each phase is tested and reviewed before the next one begins.
+
+| Phase | Builds on | Adds | Limits known now |
+| --- | --- | --- | --- |
+| 1. Design system and home page (built) | `theme.css`, shared records, embedded 3D | Manrope and IBM Plex Mono, one set of colour tokens, new navigation, new home page (`home.js`) | No newsletter: nothing here can send one |
+| 2. 3D atlas and architecture | `explorer.js`, `city.js`, `skyline/` | Better landmark models, facades and lighting, with architectural detail on selection | Detail only where a source gives it |
+| 3. Urban Observatory and Architectural Atlas | `atlas/` layers, census tables, tower records | Layers that combine, each with legend, source and date. Buildings by type, style, height, period and use | Land use and employment need a licensed source for each municipality. Style is recorded for few buildings |
+| 4. Neighbourhood profiles and relationships | `dossier.js`, `places.js`, `site.js` | Fuller profiles. A graph linking projects, developers, stations and places | Links come only from recorded fields |
+| 5. Historical Atlas and change detector | `timeline.js`, atlas years, `changes.json` | Dated before and after views, with the evidence for each change | Municipal change history starts December 2026 |
+| 6. Infrastructure Atlas and corridors | `infra.js`, `transit.js`, `line:` places | Roads, cycling, bridges, airports and logistics. Profiles for seven corridors | Corridor edges are our definition and will say so |
+| 7. Growth simulator and monitoring | 3D engine, `watch.js`, `plans.js` | Hypothetical growth drawn in 3D, labelled as such. Better workspace monitoring | Alerts by email need a server |
+| 8. Integration and polish | Everything above | Speed, accessibility and consistency checks | |
+
+Addresses after phase 1: `#/` is the home page and `#/atlas` is the map. Old atlas links such as `#/?sel=tower:skytower` still open the atlas. The earlier overview page is at `#/overview`. The home page reads `meta.json` `home`, which `ingest/run.mjs` computes from the records.
+
 ## How data flows
 
 ```

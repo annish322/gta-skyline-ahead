@@ -13,7 +13,8 @@ Live site: https://annish322.github.io/gta-skyline-ahead/
 | `districts.js` | The 26 named areas you can jump to in the 3D skyline |
 | `config.js` | Contact email and payment links |
 | `sponsors.js` | Paid panels on profiles (empty for now) |
-| `atlas.js`, `atlas/` | The Regional Atlas, which is the home page. `map.js` draws the map (MapLibre), `layers.js` lists the layers and years, `facts.js` fills the details panel, `data.js` loads the files and lists every source. The `.json` files are built by [`tools/atlas/`](tools/atlas/README.md) |
+| `home.js` | The home page: figures, live 3D preview, dated changes and research |
+| `atlas.js`, `atlas/` | The Regional Atlas, at `#/atlas`. `map.js` draws the map (MapLibre), `layers.js` lists the layers and years, `facts.js` fills the details panel, `data.js` loads the files and lists every source. The `.json` files are built by [`tools/atlas/`](tools/atlas/README.md) |
 | `theme.css` | The dark look of the whole site, and the white one for reports |
 | `app.js` | Page addresses, overview, developments, profiles, map page, neighbourhoods, timeline, about |
 | `pro.js` | Analytics, data explorer, comparison, reports, industry tools, sponsor builder |

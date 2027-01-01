@@ -7,7 +7,7 @@ import fs from 'node:fs';import path from 'node:path';import {fileURLToPath} fro
 import {get,csv,mtm10,km,centre,inside,clean,cut,iso,number,addrKey,title,storeysIn,unitsIn,useOf} from './lib.mjs';
 import {classify,furthest} from '../status.js';
 import {diff} from './diff.mjs';
-import {SRCS} from '../sources.js';
+import {SRCS} from '../sources.js';import {build,summary} from '../records.js';
 const ROOT=path.dirname(path.dirname(fileURLToPath(import.meta.url))),DATA=path.join(ROOT,'data'),SNAP=path.join(DATA,'snapshots'),arg=k=>process.argv.find(a=>a.startsWith('--'+k))?.split('=')[1]??(process.argv.includes('--'+k)?'1':'');
 const DRY=!!arg('dry'),CACHE=arg('cache'),SINCE='2015-01-01',log=(...a)=>console.log(...a);
 const cached=async(name,f)=>{const p=CACHE&&path.join(CACHE,name+'.json');if(p&&fs.existsSync(p))return JSON.parse(fs.readFileSync(p));const v=await f();if(p){fs.mkdirSync(CACHE,{recursive:true});fs.writeFileSync(p,JSON.stringify(v))}return v};
@@ -95,7 +95,7 @@ const M=path.join(DATA,'meta.json'),before=fs.existsSync(M)?JSON.parse(fs.readFi
 const newest={};for(const r of recs){const k=SRCS[r.src][0],d=(r.src==='T'?r.date:r.apps.at(-1)?.date)||'';if(d<=TODAY&&d>(newest[k]||''))newest[k]=d}
 // Homes on file by Toronto neighbourhood, for the density maps: finished, approved, undecided
 const D=JSON.parse(fs.readFileSync(path.join(ROOT,'density.json')));for(const z of D){const U=s=>recs.filter(r=>r.src==='T'&&r.area===z[0]&&s.includes(r.std)).reduce((n,r)=>n+(r.u||0),0);[z[3],z[4],z[5]]=[U('FI'),U('AP'),U('RV')]}
-const out={asOf:TODAY,run:new Date().toISOString(),since:SINCE,counts,applications:recs.reduce((n,r)=>n+r.apps.length,0),sources:Object.fromEntries(Object.entries(meta).map(([k,v])=>[k,{...v,fetched:TODAY,newest:newest[k]||null}])),links:how,issues:{...issues,contradictions:issues.contradictions.length},previous:prev?.asOf||null};
+const out={asOf:TODAY,run:new Date().toISOString(),since:SINCE,counts,applications:recs.reduce((n,r)=>n+r.apps.length,0),sources:Object.fromEntries(Object.entries(meta).map(([k,v])=>[k,{...v,fetched:TODAY,newest:newest[k]||null}])),links:how,issues:{...issues,contradictions:issues.contradictions.length},previous:prev?.asOf||null,home:summary(build({fields:FIELDS,rows:recs.map(row)}).L)};
 log(out);log('changes since',prev?.asOf,changes.length,changes.slice(0,8));log('contradictions',issues.contradictions.slice(0,3));
 if(!DRY){fs.mkdirSync(SNAP,{recursive:true});const w=(f,o)=>{fs.writeFileSync(path.join(DATA,f),o);log(f,(o.length/1e6).toFixed(2)+' MB')};
  w('records.json','{"asOf":"'+TODAY+'","fields":'+JSON.stringify(FIELDS)+',"rows":[\n'+recs.map(r=>JSON.stringify(row(r))).join(',\n')+'\n]}');
