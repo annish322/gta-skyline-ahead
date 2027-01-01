@@ -3,7 +3,7 @@ import {$,$$,main,esc,num,plural,credit} from './core.js';
 import {web,related,keyOf,KINDS} from './relate.js';
 import {finder} from './find.js';
 import {wait,failed} from './ui.js';
-const NAME={project:'Development',infra:'Public project',stop:'Station',jobs:'Employment centre',plan:'Planning area',nb:'City neighbourhood',hood:'Growth area',city:'Municipality',building:'Building'};
+const NAME={project:'Development',infra:'Public project',stop:'Station',jobs:'Employment centre',plan:'Planning area',nb:'City neighbourhood',hood:'Growth area',city:'Municipality',building:'Building',net:'Infrastructure',corridor:'Growth corridor'};
 const START=['project:TOR-16-269114-STE-28-SA','infra:ontario-line','hood:vmc','nb:Annex','building:Q134883'],url=k=>'#/connections?of='+encodeURIComponent(k),pt=n=>n.at.map(v=>v.toFixed(5));
 // Where the same item opens elsewhere on the site
 const doors=n=>{const out=[n.u.startsWith('#')?[n.u,n.k==='stop'?'On the atlas':n.k==='jobs'?'Jobs map':'Open the full page']:[n.u,'City source']],nm=encodeURIComponent(n.n.replace(/,/g,' '));
